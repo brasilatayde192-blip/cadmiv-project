@@ -1,5 +1,6 @@
 'use strict';
-function nomeModelo(value){return ({bike_comum:'Bicicleta comum',bike_sem_acelerador:'Bicicleta elétrica sem acelerador',bike_com_acelerador:'Bicicleta elétrica com acelerador',bike_esportiva_alto_custo:'Bicicleta esportiva',bike_triciclo_comum:'Triciclo',bike_triciclo_especial:'Triciclo adaptado',patinete:'Patinete',monociclo:'Monociclo'})[value]||value;}
+function nomeModelo(value){return ({bike_comum:'Bicicleta comum',bike_sem_acelerador:'Bicicleta elétrica sem acelerador',bike_com_acelerador:'Bicicleta elétrica com acelerador',bike_esportiva_alto_custo:'Bicicleta esportiva',bike_triciclo_comum:'Triciclo',bike_triciclo_especial:'Triciclo adaptado',patinete:'Patinete',monociclo:'Monociclo',patinete_comum:'Patinete comum',patinete_eletrico:'Patinete elétrico',monociclo_comum:'Monociclo comum',monociclo_eletrico:'Monociclo elétrico'})[value]||value;}
+function rotuloIdentificacao(tipo){return ({chassi:'Chassi Nº',serie:'Série Nº',placa:'Placa Nº'})[tipo]||'Identificação Nº (tipo não informado)';}
 async function api(path,body,method){
  const options=body===undefined?{}:{method:method||'POST',headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:JSON.stringify(body)};
  const r=await fetch(path,options),data=await r.json();if(!r.ok)throw Error(data.erro||'Não foi possível concluir.');return data;
@@ -37,7 +38,7 @@ let consultaAtual=0;
 async function consultarVeiculo(body){
  const vez=++consultaAtual;mostrarSaudeConsulta(null);mostrarTelefoneConsulta(null);
  const result=document.getElementById('resultado_consulta');result.style.display='block';result.className='status-result';result.textContent='Consultando...';
- try{const d=await api('/api/consultar',body);if(vez!==consultaAtual)return;result.textContent=[d.mensagem,d.marca,nomeModelo(d.modelo),d.cor,d.chassi?'Chassi: '+d.chassi:'',d.chassi?'Compare estes dados com o veículo apresentado.':''].filter(Boolean).join(' — ');if(d.status==='ROUBO')result.classList.add('status-alert-furto');mostrarSaudeConsulta(d.saude);if(d.status==='ROUBO')mostrarTelefoneConsulta(d.telefone);}
+ try{const d=await api('/api/consultar',body);if(vez!==consultaAtual)return;result.textContent=[d.mensagem,d.marca,nomeModelo(d.modelo),d.cor,d.chassi?rotuloIdentificacao(d.tipo_identificacao)+': '+d.chassi:'',d.chassi?'Compare estes dados com o veículo apresentado.':''].filter(Boolean).join(' — ');if(d.status==='ROUBO')result.classList.add('status-alert-furto');mostrarSaudeConsulta(d.saude);if(d.status==='ROUBO')mostrarTelefoneConsulta(d.telefone);}
  catch(e){if(vez===consultaAtual){result.textContent=e.message;mostrarSaudeConsulta(null);}}
 }
 function consultarChassi(){return consultarVeiculo({chassi:document.getElementById('input_agente').value});}
@@ -89,10 +90,10 @@ async function carregarCliente(){
  set('cartao_status','Situação: '+d.status+(d.status==='PENDENTE'?' — NÃO ATIVO':''));
  if(!document.getElementById('pessoa-cartao'))set('cliente_status','Situação: '+d.status+(d.status==='PENDENTE'?' — cadastro salvo, ainda não ativo.':''));
  if(typeof iniciarCartoes==='function')iniciarCartoes(d);
- set('caixa_nome_real',d.nome);set('caixa_chassi_real',d.marca+' — '+nomeModelo(d.modelo)+' — CHASSI: '+d.chassi);
+ set('caixa_nome_real',d.nome);set('caixa_chassi_real',d.marca+' — '+nomeModelo(d.modelo)+' — '+rotuloIdentificacao(d.tipo_identificacao)+': '+d.chassi);
  const qr=document.getElementById('qr-veiculo'),link=document.getElementById('link-consulta');
  if(qr&&link){qr.src='/api/me/qr';qr.hidden=false;link.href='fiscalizacao.html#codigo='+encodeURIComponent(d.codigo);link.hidden=false;}
- set('caixa_codigo_real','Referência: '+d.codigo.slice(0,8).toUpperCase()+'…'+d.codigo.slice(-4).toUpperCase());set('caixa_data_real',(d.renovado_em?'RENOVADO EM: ':'CADASTRADO EM: ')+new Date(d.renovado_em||d.criado_em).toLocaleDateString('pt-BR'));const validade=document.getElementById('validade-cartao');if(validade)validade.textContent=d.valido_ate?'VÁLIDO ATÉ: '+new Date(d.valido_ate).toLocaleDateString('pt-BR'):'';
+ set('caixa_codigo_real','Doc. Nº '+d.codigo.toUpperCase());set('caixa_data_real',(d.renovado_em?'RENOVADO EM: ':'CADASTRADO EM: ')+new Date(d.renovado_em||d.criado_em).toLocaleDateString('pt-BR'));const validade=document.getElementById('validade-cartao');if(validade)validade.textContent=d.valido_ate?'VÁLIDO ATÉ: '+new Date(d.valido_ate).toLocaleDateString('pt-BR'):'';
 }
 document.addEventListener('DOMContentLoaded',()=>{
  if(document.getElementById('resultado_consulta')){

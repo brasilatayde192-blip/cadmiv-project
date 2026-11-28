@@ -168,7 +168,7 @@
 <!-- 📜 2. DECLARAÇÃO DE RESPONSABILIDADE JURÍDICA NACIONAL -->
     <div style="background-color: #fff !important; border: 1px solid #cbd5e1 !important; padding: 12px !important; border-radius: 4px !important; margin-bottom: 15px !important; font-size: 13px !important; color: #334155 !important; line-height: 1.5 !important; max-height: 100px !important; overflow-y: auto !important;">
         <strong>TERMO DE RESPONSABILIDADE DO TITULAR (CADMIV):</strong><br>
-        Ao clicar em prosseguir, o requerente declara sob as penas da lei Civil e Penal que todas as informações prestadas neste formulário de CADASTRO veicular, incluindo os Dados, Número de Chassis, Motorização e Dados de Dependentes, são Verídicas, assumindo total responsabilidade Jurídica sobre o Ato.
+        Ao clicar em prosseguir, o requerente declara sob as penas da lei Civil e Penal que todas as informações prestadas neste Formulário de CADASTRO veicular, incluindo os Dados, Número de Chassis, Motorização e Dados de Dependentes, são Verídicas, assumindo total responsabilidade Jurídica sobre o Ato.
     <!-- FIM DO TEXTO DO TERMO DE RESPONSABILIDADE -->
     </div>
 
@@ -291,7 +291,7 @@
             <label>Possui Alergia a algum Medicamento?</label> 
             <input type="text" name="medicamentos" placeholder="Digite os medicamentos ou escreva 'Nenhum" required>
 
-            <label>Médico de sua preferência (Nome Completo):</label> 
+            <label>Médico de sua Preferência (Nome Completo):</label> 
             <input name="medico" type="text" placeholder="Nome do Doutor(a)">
 
             <label>Telefone de contato do Médico:</label> 
@@ -316,8 +316,16 @@
                 <option value="monociclo_eletrico">Monociclo Elétrico</option> 
             </select> 
             
-            <label>Número de Identificação do Veículo (Chassi / Série / Placa):</label> 
-            <input type="text" id="chassi_veiculo" name="chassi" maxlength="128" onblur="verificarChassiCadastrado()" placeholder="Digite o número do chassi" required>
+            <label id="pergunta-identificacao" for="chassi_veiculo">Número de Identificação do Veículo (Chassi Nº / Série Nº / Placa Nº):</label>
+            <p id="aviso-identificacao" style="font-size:13px;line-height:1.5;margin:8px 0">Selecione o Tipo de Identificação e digite o Número e Letra, correspondente conforme consta no Veículo ou no Documento do Veículo.</p>
+            <fieldset id="tipo-identificacao" aria-describedby="aviso-identificacao" style="border:1px solid #bdc3c7;border-radius:5px;padding:12px;margin:8px 0">
+                <legend>Tipo de Identificação — Escolha uma Opção</legend>
+                <label><input type="radio" name="tipo_identificacao" value="chassi" required> Chassi Nº</label>
+                <label><input type="radio" name="tipo_identificacao" value="serie" required> Série Nº</label>
+                <label><input type="radio" name="tipo_identificacao" value="placa" required> Placa Nº</label>
+            </fieldset>
+            <style>#tipo-identificacao label{display:inline-flex;align-items:center;gap:6px;margin:6px 14px 6px 0}#tipo-identificacao input[type="radio"]{appearance:none;display:inline-grid;place-content:center;width:20px;height:20px;flex-shrink:0;padding:0;margin:0;border:2px solid #52606d;border-radius:3px;cursor:pointer}#tipo-identificacao input:checked::before{content:'✓';color:#176b30;font-size:18px;font-weight:bold}#tipo-identificacao input:focus-visible{outline:3px solid #2563eb;outline-offset:3px}</style>
+            <input type="text" id="chassi_veiculo" name="chassi" maxlength="128" aria-describedby="aviso-identificacao" onblur="verificarChassiCadastrado()" placeholder="Selecione o tipo acima e digite a identificação." required>
 
             <label>Número da Nota Fiscal de Compra do Veículo:</label> 
             <input id="nota-fiscal" name="nota_fiscal" type="text" maxlength="100" placeholder="Número da Nota Fiscal (Aceita Números e Letras)" required>
@@ -327,7 +335,7 @@
             <input name="ano" type="text" placeholder="Ex: 2026" required>
 
             <label>Cor do Veículo:</label> 
-            <input name="cor" type="text" placeholder="Cor predominante" required>
+            <input name="cor" type="text" placeholder="Cor Predominante do Veículo" required>
 
             <label>Estado de Conservação do Veículo:</label> 
             <select name="estado_conservacao" id="estado_conservacao" class="form-control" required>
@@ -337,7 +345,7 @@
             </select> 
             
             <div class="info-box-used"> 
-                ⚠️ Aviso IMPORTANTE:<br> Sobre Transferência do Veículo CADASTRADO na CADMIV:<br> Em caso de Venda ou Doação, o cadastro deve deixar de Identificar o antigo Titular como Proprietário. O Titular pode Excluir seu Cadastro pela Área do Cliente, assim que deixar de possuir o veículo e não estando com o mesmo em seu Poder. 
+                ⚠️ Aviso IMPORTANTE:<br> Sobre Transferência do Veículo CADASTRADO na CADMIV:<br> Em caso de Venda ou Doação, o cadastro deve deixar de Identificar o antigo Titular como Proprietário. O Titular pode Excluir seu Cadastro pela Área do Cliente, assim que deixar de possuir o Veículo e não estando com o mesmo em seu Poder. 
             </div> 
             
             <label>Este veículo já foi  CADASTRADO  anteriormente no CADMIV?</label> 
@@ -431,7 +439,7 @@
                 <textarea rows="3" readonly style="margin-top:5px; background:#fff; resize:none;">Eu, na qualidade de Proprietário Titular cadastrado na Plataforma CADMIV, vencionando para todos os fins de Direito, a vinculação do meu Endereço Residencial e Contatos Telefônicos ao cadastro do Dependente Refirido acima, Declaro ser Responsável pelas Informações Prestadas.</textarea>
 <div style="margin-top: 10px; display: flex; align-items: center;"> 
                     <input type="checkbox" name="responsabilidade" id="responsabilidade" style="width: auto; margin-top: 0; margin-right: 10px; transform: scale(1.2);"> 
-                    <strong>Confirmo e aceito os Termos de Responsabilidade Acima.</strong> 
+                    <strong>Confirmo e aceito os Termos de Responsabilidade Acima Descrito.</strong> 
                 </div> 
             </div>
 
@@ -448,6 +456,5 @@
 </div>
 <dialog id="confirmar-exclusao" aria-labelledby="titulo-exclusao"><h2 id="titulo-exclusao">Excluir Definitivamente meu Cadastro</h2><p>Serão apagados deste sistema seus Dados, Veículo, Fotos e Dependentes. O acesso à conta será encerrado e o QR-code antigo deixará de localizar o Cadastro. Esta ação não pode ser Desfeita.</p><label for="motivo-exclusao">Motivo:</label><select id="motivo-exclusao"><option value="">Selecione</option><option value="venda">Venda</option><option value="doacao">Doação</option><option value="outro">Outro motivo</option></select><label for="senha-exclusao">Senha Atual:</label><input id="senha-exclusao" type="password" autocomplete="current-password" maxlength="128"><label for="texto-exclusao">Digite EXCLUIR para Confirmar:</label><input id="texto-exclusao" autocomplete="off"><p id="mensagem-exclusao" role="status"></p><button type="button" id="cancelar-exclusao">Voltar sem Excluir</button> <button type="button" id="executar-exclusao">Excluir Definitivamente</button></dialog><style>[hidden]{display:none!important}dialog{max-width:500px;width:90%;box-sizing:border-box;border:1px solid #aaa;border-radius:8px;text-align:left}dialog::backdrop{background:#0008}dialog button{padding:12px;margin-top:15px;cursor:pointer}#executar-exclusao{background:#a52828;color:white;border:0}#acoes-cliente{margin:15px 0}input[readonly]{background:#eee}.cadastro-foto video:not([hidden]){display:block}</style></body>
 </html>
-
 
 

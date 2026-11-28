@@ -40,6 +40,13 @@ function verificarContestacaoVeiculo(){
  const el=document.getElementById('cadastro_anterior');el.setCustomValidity(el.value==='Sim'?'Procure o suporte para transferência do cadastro existente.':'');
 }
 let chassiRequest=0;
+function atualizarTipoIdentificacao(){
+ const tipo=document.querySelector('[name="tipo_identificacao"]:checked')?.value;
+ const rotulos={chassi:'Chassi Nº',serie:'Série Nº',placa:'Placa Nº'};
+ const campo=document.getElementById('chassi_veiculo'),pergunta=document.getElementById('pergunta-identificacao');
+ if(pergunta)pergunta.textContent=rotulos[tipo]?'Número de Identificação do Veículo — '+rotulos[tipo]+':':'Número de Identificação do Veículo (Chassi Nº / Série Nº / Placa Nº):';
+ campo.placeholder=rotulos[tipo]?'Digite '+rotulos[tipo]:'Selecione o tipo acima e digite a identificação';
+}
 async function verificarChassiCadastrado(){
  if(window.cadmivEdicao?.ativo)return;
  const input=document.getElementById('chassi_veiculo'),message=document.getElementById('alerta-trava');
@@ -49,12 +56,14 @@ async function verificarChassiCadastrado(){
   const d=await apiCadastro('/api/chassi/verificar',{chassi:value});
   if(request!==chassiRequest||input.value!==value)return;
   message.style.display=d.cadastrado?'block':'none';
-  message.textContent='Este chassi ou número de série já está cadastrado no CADMIV. Não é permitido criar outro cadastro para este veículo.';
+  message.textContent='Este identificador (chassi, número de série ou placa) já está cadastrado no CADMIV. Não é permitido criar outro cadastro para este veículo.';
   input.setCustomValidity(d.cadastrado?message.textContent:'');
  }catch(e){if(request===chassiRequest){message.style.display='block';message.textContent='Não foi possível verificar agora. A conferência será repetida ao salvar.';}}
 }
 document.addEventListener('DOMContentLoaded',()=>{
  iniciarFotosCadastro();
+ for(const opcao of document.querySelectorAll('[name="tipo_identificacao"]'))opcao.addEventListener('change',atualizarTipoIdentificacao);
+ atualizarTipoIdentificacao();
  const nota=document.getElementById('nota-fiscal'),origens=[...document.querySelectorAll('[name="origem_sem_nota"]')];
  for(const opcao of origens)opcao.addEventListener('change',()=>{
   if(opcao.checked)for(const outra of origens)if(outra!==opcao)outra.checked=false;

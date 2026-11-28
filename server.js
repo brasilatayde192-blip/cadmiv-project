@@ -16,9 +16,9 @@ const scrypt = promisify(crypto.scrypt);
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const fail = (status, message) => Object.assign(new Error(message), { status });
 function normalizeChassi(value) {
-  if (typeof value !== 'string' || value.length > 128 || !/^[A-Za-z0-9 .\/\t\r\n-]+$/.test(value)) throw fail(400, 'Chassi inválido: use letras, números, espaços, ponto, barra ou hífen.');
+  if (typeof value !== 'string' || value.length > 128 || !/^[A-Za-z0-9 .\/\t\r\n-]+$/.test(value)) throw fail(400, 'Identificação inválida: use letras, números, espaços, ponto, barra ou hífen.');
   const result = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!result || result.length > 64) throw fail(400, 'Informe um chassi de até 64 letras e números.');
+  if (!result || result.length > 64) throw fail(400, 'Informe uma identificação de até 64 letras e números.');
   return result;
 }
 function text(value, label, max = 200, required = true) {
@@ -52,14 +52,16 @@ function adult(value, now = new Date()) {
 }
 const privateKeys = ['cep','logradouro','numero','bairro','cidade','uf','contato_emergencia','telefone_emergencia','sangue','latex','medicamentos','medico','telefone_medico'];
 const requiredPrivate = ['cep','logradouro','numero','bairro','cidade','uf','contato_emergencia','telefone_emergencia','latex','medicamentos'];
-function validateRegistration(b) {
+function validateRegistration(b,{permitirTipoLegado=false}={}) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw fail(400, 'Cadastro inválido.');
   const d = { nome:text(b.nome,'nome'), cpf:cpf(b.cpf), telefone:phone(b.telefone), email:text(b.email,'e-mail',254), nascimento:adult(b.nascimento) };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail(400,'E-mail inválido.');
   if (typeof b.senha !== 'string' || b.senha.length < 12 || b.senha.length > 128) throw fail(400,'Use uma senha de 12 a 128 caracteres.');
   d.senha=b.senha; d.marca=text(b.marca,'Marca do Veículo',100); d.modelo=text(b.modelo,'modelo',100);
-  if (!['bike_comum','bike_sem_acelerador','bike_com_acelerador','bike_esportiva_alto_custo','bike_triciclo_comum','bike_triciclo_especial','patinete','monociclo'].includes(d.modelo)) throw fail(400,'Modelo inválido.');
+  if (!['bike_comum','bike_sem_acelerador','bike_com_acelerador','bike_esportiva_alto_custo','bike_triciclo_comum','bike_triciclo_especial','patinete','monociclo','patinete_comum','patinete_eletrico','monociclo_comum','monociclo_eletrico'].includes(d.modelo)) throw fail(400,'Modelo inválido.');
   d.chassi=normalizeChassi(b.chassi); d.cor=text(b.cor,'cor',80); d.origem_sem_nota=b.origem_sem_nota||null;
+  d.tipo_identificacao=b.tipo_identificacao??null;
+  if(!(permitirTipoLegado&&d.tipo_identificacao===null)&&!['chassi','serie','placa'].includes(d.tipo_identificacao))throw fail(400,'Selecione Chassi, Série ou Placa para identificar o número do veículo.');
   if(d.origem_sem_nota!==null&&!['doacao','presente'].includes(d.origem_sem_nota))throw fail(400,'Selecione doação ou presente.');
   d.nota_fiscal=text(b.nota_fiscal,'nota fiscal',100,!d.origem_sem_nota);
   if(d.origem_sem_nota&&d.nota_fiscal)throw fail(400,'Informe a nota fiscal ou escolha doação/presente, não ambos.'); d.ano=text(b.ano,'ano',4);
@@ -151,6 +153,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       await c.query(`INSERT INTO cadmiv_clientes(id,nome,cpf,telefone,email,nascimento,senha_hash,privado,dependentes,responsabilidade) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,[id,b.nome,b.cpf,b.telefone,b.email,b.nascimento,passwordHash,JSON.stringify(b.privado),JSON.stringify(b.dependentes),b.responsabilidade]);
       await c.query(`INSERT INTO cadmiv_veiculos(id,cliente_id,codigo,chassi,marca,modelo,cor,nota_fiscal,ano,estado_conservacao,combo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,[vehicleId,id,codigo,b.chassi,b.marca,b.modelo,b.cor,b.nota_fiscal,b.ano,b.estado_conservacao,b.combo]);
       await c.query('UPDATE cadmiv_veiculos SET origem_sem_nota=$1 WHERE id=$2',[b.origem_sem_nota,vehicleId]);
+      await c.query('UPDATE cadmiv_veiculos SET tipo_identificacao=$1 WHERE id=$2',[b.tipo_identificacao,vehicleId]);
       for(let i=0;i<imagens.length;i++)if(imagens[i])await c.query('INSERT INTO cadmiv_fotos(cliente_id,posicao,imagem) VALUES($1,$2,$3)',[id,i,imagens[i]]);
       const token=await session(c,id);await c.query('COMMIT');setCookie(res,token);res.status(201).json({codigo,status:'PENDENTE'});
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
@@ -270,19 +273,19 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     res.type('image/svg+xml').send(await QRCode.toString(url.href,{type:'svg',margin:4,errorCorrectionLevel:'M'}));
   }));
   app.get('/api/me',wrap(async(req,res)=>{
-    const id=await current(req);const {rows}=await db.query(`SELECT c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.ativado_em,v.renovado_em,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);res.json({...rows[0],...vigencia(rows[0])});
+    const id=await current(req);const {rows}=await db.query(`SELECT c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.tipo_identificacao,v.ativado_em,v.renovado_em,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);res.json({...rows[0],...vigencia(rows[0])});
   }));
   app.patch('/api/me',wrap(async(req,res)=>{
     const id=await current(req),body=req.body;
     const allowed=['telefone','email','nascimento','marca','modelo','cor','ano','estado_conservacao','dep1_nome','dep1_parentesco','dep2_nome','dep2_parentesco','responsabilidade','senha_atual','fotos','autorizar_saude',...privateKeys];
     if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))throw fail(400,'Nome, CPF, Chassi, Nota Fiscal, plano e situação não podem ser alterados.');
     const c=await db.connect();try{
-      await c.query('BEGIN');const {rows}=await c.query('SELECT c.*,v.chassi,v.marca,v.modelo,v.cor,v.nota_fiscal,v.origem_sem_nota,v.ano,v.estado_conservacao,v.combo FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1 FOR UPDATE OF c,v',[id]);
+      await c.query('BEGIN');const {rows}=await c.query('SELECT c.*,v.chassi,v.tipo_identificacao,v.marca,v.modelo,v.cor,v.nota_fiscal,v.origem_sem_nota,v.ano,v.estado_conservacao,v.combo FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1 FOR UPDATE OF c,v',[id]);
       if(!rows.length)throw fail(401,'Entre novamente na sua conta.');const old=rows[0];
       if(!await verifyPassword(body.senha_atual,old.senha_hash))throw fail(401,'Confirme sua senha atual para salvar.');
       const base={...old.privado,nome:old.nome,cpf:old.cpf,telefone:old.telefone,email:old.email,nascimento:String(old.nascimento instanceof Date?old.nascimento.toISOString():old.nascimento).slice(0,10),marca:old.marca,modelo:old.modelo,cor:old.cor,nota_fiscal:old.nota_fiscal,origem_sem_nota:old.origem_sem_nota,ano:String(old.ano),estado_conservacao:old.estado_conservacao,combo:String(old.combo),responsabilidade:old.responsabilidade};
       old.dependentes.forEach((d,i)=>{base['dep'+(i+1)+'_nome']=d.nome;base['dep'+(i+1)+'_parentesco']=d.parentesco;});
-      const d=validateRegistration({...base,...body,senha:body.senha_atual,chassi:old.chassi,cadastro_anterior:'Não'});
+      const d=validateRegistration({...base,...body,senha:body.senha_atual,chassi:old.chassi,tipo_identificacao:old.tipo_identificacao,cadastro_anterior:'Não'},{permitirTipoLegado:true});
       for(const key of ['saude_escolha_em','saude_aviso_versao'])if(old.privado[key])d.privado[key]=old.privado[key];
       if(old.privado.aceite_contato)d.privado.aceite_contato=old.privado.aceite_contato;
       if(body.autorizar_saude!==undefined&&(body.autorizar_saude!==old.privado.autorizar_saude||!old.privado.saude_escolha_em)){
@@ -338,10 +341,10 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   }));
   app.post('/api/consultar',wrap(async(req,res)=>{
     const porChassi=req.body.chassi!==undefined;
-    const result=await db.query('SELECT v.status,v.ativado_em,v.renovado_em,v.marca,v.modelo,v.cor,v.chassi_normalizado AS chassi,c.telefone,c.privado FROM cadmiv_veiculos v JOIN cadmiv_clientes c ON c.id=v.cliente_id WHERE '+(porChassi?'v.chassi_normalizado':'v.codigo')+'=$1',[porChassi?normalizeChassi(req.body.chassi):text(req.body.codigo,'código',64)]);
+    const result=await db.query('SELECT v.status,v.ativado_em,v.renovado_em,v.marca,v.modelo,v.cor,v.tipo_identificacao,v.chassi_normalizado AS chassi,c.telefone,c.privado FROM cadmiv_veiculos v JOIN cadmiv_clientes c ON c.id=v.cliente_id WHERE '+(porChassi?'v.chassi_normalizado':'v.codigo')+'=$1',[porChassi?normalizeChassi(req.body.chassi):text(req.body.codigo,'código',64)]);
     if(!result.rows.length)return res.json({status:'INVALIDO',mensagem:'Veículo não localizado na base CADMIV.'});
     const messages={PENDENTE:'Cadastro em andamento — ainda não ativo.',ATIVO:'Cadastro ativo.',ROUBO:'Alerta de furto ou roubo registrado pelo titular.',DESATIVADO:'Cadastro desativado.',ADORMECIDO:'Cadastro aguardando renovação.'};
-    const r={...result.rows[0],...vigencia(result.rows[0])},publico={status:r.status,mensagem:messages[r.status],marca:r.marca,modelo:r.modelo,cor:r.cor,chassi:r.chassi};
+    const r={...result.rows[0],...vigencia(result.rows[0])},publico={status:r.status,mensagem:messages[r.status],marca:r.marca,modelo:r.modelo,cor:r.cor,chassi:r.chassi,tipo_identificacao:r.tipo_identificacao};
     if(r.status==='ROUBO')publico.telefone=r.telefone;
     // Nunca retornar o objeto privado inteiro. Cadastros antigos permanecem sem divulgação.
     if(r.privado?.autorizar_saude==='sim'&&r.privado.saude_escolha_em&&r.privado.saude_aviso_versao==='2026-09-26'){
@@ -370,7 +373,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   app.get('/precos.js',(req,res)=>res.sendFile(path.join(__dirname,'precos.js')));
   app.use((req,res)=>res.status(404).json({erro:'Página não encontrada.'}));
   app.use((err,req,res,next)=>{
-    if(err.code==='23505')return res.status(409).json({erro:err.constraint==='cadmiv_veiculos_chassi_unique'?'Este chassi ou número de série já está cadastrado no CADMIV. Não é permitido criar outro cadastro para este veículo.':'Já existe cadastro com estes dados. Use o acesso de cliente cadastrado.'});
+    if(err.code==='23505')return res.status(409).json({erro:err.constraint==='cadmiv_veiculos_chassi_unique'?'Este identificador (chassi, número de série ou placa) já está cadastrado no CADMIV. Não é permitido criar outro cadastro para este veículo.':'Já existe cadastro com estes dados. Use o acesso de cliente cadastrado.'});
     const status=err.status||503;
     if(status>=500){
       console.error('Falha na operação CADMIV:',err.code||'INTERNAL');

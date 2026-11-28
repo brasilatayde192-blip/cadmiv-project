@@ -14,11 +14,17 @@ async function abrirCadastroExistente(){
  const form=document.getElementById('form-cadastro'),message=document.getElementById('mensagem-cadastro'),submit=document.getElementById('btn-enviar');submit.disabled=true;form.hidden=true;message.textContent='Carregando seu cadastro...';
  try{
   const response=await fetch('/api/me',{cache:'no-store'});if(!response.ok)throw Error('Entre na sua conta para editar ou excluir seu cadastro.');const d=await response.json();
+  const modelo=form.querySelector('[name="modelo"]');
+  const modelosAntigos={patinete:'Patinete (cadastro anterior)',monociclo:'Monociclo (cadastro anterior)'};
+  if(modelosAntigos[d.modelo]&&![...modelo.options].some(o=>o.value===d.modelo))modelo.add(new Option(modelosAntigos[d.modelo],d.modelo));
   const values={autorizar_saude:'nao',...d.privado,...d};
   for(const [key,value] of Object.entries(values))for(const el of form.querySelectorAll('[name="'+key+'"]')){if(el.type==='radio')el.checked=el.value===String(value);else if(el.type==='checkbox')el.checked=!!value;else if(typeof value==='string'||typeof value==='number')el.value=value;}
   d.dependentes.forEach((dep,i)=>{form.querySelector('[name="dep'+(i+1)+'_nome"]').value=dep.nome;form.querySelector('[name="dep'+(i+1)+'_parentesco"]').value=dep.parentesco;});
   const nascimento=String(d.nascimento).slice(0,10).split('-');document.getElementById('cadmiv_ano').value=nascimento[0];document.getElementById('nasc_mes').value=String(Number(nascimento[1]));document.getElementById('nasc_dia').value=String(Number(nascimento[2]));
   for(const key of ['nome','cpf','chassi','nota_fiscal']){const el=form.querySelector('[name="'+key+'"]');el.readOnly=true;el.setAttribute('aria-readonly','true');}
+  for(const el of form.querySelectorAll('[name="tipo_identificacao"]')){el.checked=el.value===d.tipo_identificacao;el.disabled=true;el.required=false;}
+  atualizarTipoIdentificacao();
+  if(!d.tipo_identificacao){document.getElementById('aviso-identificacao').textContent='O tipo de identificação não foi informado neste cadastro antigo. O número registrado será preservado.';document.getElementById('pergunta-identificacao').textContent='Identificação do Veículo Nº (tipo não informado):';}
   for(const el of form.querySelectorAll('[name="combo"]')){el.checked=el.value===String(d.combo);el.disabled=true;}
   gerenciarCombo();window.cadmivEdicao.combo=Number(d.combo);
   for(const el of form.querySelectorAll('[name="origem_sem_nota"]')){el.checked=el.value===d.origem_sem_nota;el.disabled=true;}

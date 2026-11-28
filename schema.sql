@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS cadmiv_fotos (
 ALTER TABLE cadmiv_veiculos ADD COLUMN IF NOT EXISTS ativado_em timestamptz;
 ALTER TABLE cadmiv_veiculos ADD COLUMN IF NOT EXISTS renovado_em timestamptz;
 ALTER TABLE cadmiv_veiculos ADD COLUMN IF NOT EXISTS origem_sem_nota text CHECK(origem_sem_nota IN ('doacao','presente'));
+-- Sem valor padrão: registros anteriores não informaram o tipo da identificação.
+ALTER TABLE cadmiv_veiculos ADD COLUMN IF NOT EXISTS tipo_identificacao text
+ CHECK(tipo_identificacao IN ('chassi','serie','placa'));
 
 CREATE TABLE IF NOT EXISTS cadmiv_lembretes (
  chave text PRIMARY KEY,
