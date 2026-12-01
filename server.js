@@ -95,7 +95,7 @@ async function migrate(db) {
   try { await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(72410831)'); await c.query(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8')); await c.query(fs.readFileSync(path.join(__dirname,'financeiro.sql'),'utf8')); await c.query('COMMIT'); }
   catch(e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
 }
-function createApp(db,{production=false,origin='http://localhost:10000',sendResetEmail=null,sendLoginEmail=null,adminClienteId=process.env.CADMIV_ADMIN_CLIENTE_ID||'',pix=null}={}) {
+function createApp(db,{production=false,origin='http://localhost:10000',sendResetEmail=null,sendLoginEmail=null,adminClienteId=process.env.CADMIV_ADMIN_CLIENTE_ID||'',adminLogin=process.env.CADMIV_ADMIN_LOGIN||'',adminSenhaHash=process.env.CADMIV_ADMIN_SENHA_HASH||'',adminConsultaHash=process.env.CADMIV_ADMIN_CONSULTA_HASH||'',pix=null}={}) {
   const resetTasks=new Set();
   const app=express(); app.locals.resetTasks=resetTasks; app.disable('x-powered-by'); if(production) app.set('trust proxy',1);
   app.use((req,res,next)=>{res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});next();});
@@ -109,7 +109,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     next();
   });
   app.use('/api',wrap(async(req,res,next)=>{
-    const sensitive=req.path==='/login'||req.path.startsWith('/senha/')||req.path==='/login/recuperar'||req.path==='/alerta/desativar'||req.path==='/me/excluir'||(req.path==='/me'&&req.method==='PATCH');
+    const sensitive=req.path==='/admin/consultar-cliente'||req.path==='/admin/historico'||req.path==='/admin/login'||req.path==='/login'||req.path.startsWith('/senha/')||req.path==='/login/recuperar'||req.path==='/alerta/desativar'||req.path==='/me/excluir'||(req.path==='/me'&&req.method==='PATCH');
     const key=digest(req.ip+':'+(sensitive?'acesso':'api'));
     const {rows}=await db.query(`INSERT INTO cadmiv_limites(chave,quantidade,expira) VALUES($1,1,now()+interval '10 minutes')
       ON CONFLICT(chave) DO UPDATE SET quantidade=CASE WHEN cadmiv_limites.expira<now() THEN 1 ELSE cadmiv_limites.quantidade+1 END,
@@ -356,7 +356,9 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   app.get('/validar',(req,res)=>res.redirect('/validar.html'));
   for(const page of ['index.html','apresentacao.html','fiscalizacao.html','termos.html','termos.js','cadastro.html','login.html','alerta.html','cadastro.js','cadastro-edicao.js','cliente.js','recuperar-senha.html','redefinir-senha.html','senha.js','cartao.js','renovacao.js'])app.get('/'+page,(req,res)=>res.sendFile(path.join(__dirname,page)));
   for(const page of ['botao.html','cartao.html','validar.html'])app.get('/'+page,wrap(async(req,res)=>{try{const id=await current(req),s=await situacao(id);if(s.vencido&&!(page==='botao.html'&&s.status==='ROUBO'))return res.redirect('/login.html?renovar=1');if(page==='cartao.html'&&!s.cartao_disponivel)return res.redirect('/botao.html');}catch(e){if(e.status===401)return res.redirect('/login.html');throw e;}res.sendFile(path.join(__dirname,page));}));
+  const acessoAdmin=require('./admin')(app,db,{wrap,production,verifyPassword,phone,text,login:adminLogin,senhaHash:adminSenhaHash,consultaHash:adminConsultaHash});
   async function admin(req){
+    if(acessoAdmin.habilitado)return acessoAdmin.autenticar(req);
     if(!adminClienteId)throw fail(403,'Painel privado: administrador ainda não configurado.');
     if(await current(req)!==adminClienteId)throw fail(403,'Acesso restrito ao administrador.');
   }
@@ -411,7 +413,7 @@ async function start(){
   }
   const pixTimer=pix?setInterval(consultarPix,15000):null;
   if(pix)void consultarPix();
-  const cleanup=setInterval(()=>db.query('DELETE FROM cadmiv_sessoes WHERE expira<now(); DELETE FROM cadmiv_limites WHERE expira<now(); DELETE FROM cadmiv_recuperacoes WHERE expira<now()').catch(()=>{}),3600000);cleanup.unref();
+  const cleanup=setInterval(()=>db.query('DELETE FROM cadmiv_admin_sessoes WHERE expira<now(); DELETE FROM cadmiv_sessoes WHERE expira<now(); DELETE FROM cadmiv_limites WHERE expira<now(); DELETE FROM cadmiv_recuperacoes WHERE expira<now()').catch(()=>{}),3600000);cleanup.unref();
   const shutdown=()=>{stopLembretes();clearInterval(cleanup);clearInterval(pixTimer);server.close(()=>db.end().finally(()=>process.exit(0)));setTimeout(()=>process.exit(1),10000).unref();};process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
 }
 if(require.main===module)start().catch(e=>{console.error('CADMIV não iniciou:',e.code||(e.message.startsWith('Configure')?e.message:'verifique banco e configuração'));process.exit(1);});

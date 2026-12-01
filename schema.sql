@@ -56,3 +56,19 @@ CREATE TABLE IF NOT EXISTS cadmiv_lembretes (
  tentar_em timestamptz NOT NULL,
  enviado_em timestamptz
 );
+
+-- Administração independente de cadastros de clientes.
+CREATE TABLE IF NOT EXISTS cadmiv_admin_sessoes (token_hash text PRIMARY KEY,versao text NOT NULL,expira timestamptz NOT NULL);
+CREATE INDEX IF NOT EXISTS cadmiv_admin_sessoes_expira ON cadmiv_admin_sessoes(expira);
+CREATE TABLE IF NOT EXISTS cadmiv_admin_pedidos (id uuid PRIMARY KEY,departamento text NOT NULL,protocolo text NOT NULL,descricao text NOT NULL,encerrado boolean NOT NULL DEFAULT false,criado_em timestamptz NOT NULL DEFAULT now());
+-- O histórico pertence ao pedido e é apagado junto com ele.
+CREATE TABLE IF NOT EXISTS cadmiv_admin_historico (id bigserial PRIMARY KEY,pedido_id uuid NOT NULL,administrador text NOT NULL,acao text NOT NULL,cliente_id uuid,criado_em timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS cadmiv_admin_historico_pedido ON cadmiv_admin_historico(pedido_id,criado_em);
+
+-- Atualiza também instalações da versão anterior, sem deixar histórico de pedidos já excluídos.
+DELETE FROM cadmiv_admin_historico h WHERE NOT EXISTS (SELECT 1 FROM cadmiv_admin_pedidos p WHERE p.id=h.pedido_id);
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='cadmiv_admin_historico_pedido_fk' AND conrelid='cadmiv_admin_historico'::regclass) THEN
+  ALTER TABLE cadmiv_admin_historico ADD CONSTRAINT cadmiv_admin_historico_pedido_fk FOREIGN KEY(pedido_id) REFERENCES cadmiv_admin_pedidos(id) ON DELETE CASCADE;
+ END IF;
+END $$;
