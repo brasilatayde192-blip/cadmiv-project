@@ -1,13 +1,19 @@
 'use strict';
 (()=>{
+function ocultarSenhasAdmin(){
+ for(const botao of document.querySelectorAll('[data-mostrar-senha]')){document.getElementById(botao.dataset.mostrarSenha).type='password';botao.textContent='🙈';botao.setAttribute('aria-label','Mostrar senha');botao.setAttribute('aria-pressed','false');}
+}
+for(const botao of document.querySelectorAll('[data-mostrar-senha]'))botao.addEventListener('click',()=>{const campo=document.getElementById(botao.dataset.mostrarSenha),mostrar=campo.type==='password';campo.type=mostrar?'text':'password';botao.textContent=mostrar?'🐵':'🙈';botao.setAttribute('aria-label',mostrar?'Ocultar senha':'Mostrar senha');botao.setAttribute('aria-pressed',String(mostrar));});
+for(const form of document.querySelectorAll('form')){form.addEventListener('submit',ocultarSenhasAdmin,true);form.addEventListener('reset',ocultarSenhasAdmin);}
+
  const el=id=>document.getElementById(id),mensagem=el('consulta-estado');
  async function api(url,body,method='POST'){const r=await fetch(url,body?{method,headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:JSON.stringify(body)}:{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.erro||'Não foi possível concluir.');return d;}
  function limpar(){el('cliente-consultado').replaceChildren();}
  let pedidos=[],ocupado=false;
- async function consultarProtegido(url,body){const campo=el('senha-consulta');try{return await api(url,{...body,senha_consulta:campo.value});}finally{campo.value='';}}
+ async function consultarProtegido(url,body){const campo=el('senha-consulta');try{return await api(url,{...body,senha_consulta:campo.value});}finally{ocultarSenhasAdmin();campo.value='';}}
  async function executar(fn){if(ocupado)return;ocupado=true;mensagem.textContent='Aguarde...';for(const b of el('consultas-admin').querySelectorAll('button'))b.disabled=true;try{await fn();}catch(e){mensagem.textContent=e.message;}finally{ocupado=false;for(const b of el('consultas-admin').querySelectorAll('button'))b.disabled=false;}}
  function selecionado(){const p=pedidos.find(p=>p.id===el('pedido-selecionado').value);if(!p)throw Error('Selecione uma solicitação.');return p;}
- function mostrarPedido(){limpar();el('senha-consulta').value='';el('historico-pedido').replaceChildren();const p=pedidos.find(p=>p.id===el('pedido-selecionado').value);el('pedido-detalhes').textContent=p?[p.departamento,p.protocolo,p.descricao].join('\n'):'';el('pedido-encerrado').checked=!!p?.encerrado;}
+ function mostrarPedido(){ocultarSenhasAdmin();limpar();el('senha-consulta').value='';el('historico-pedido').replaceChildren();const p=pedidos.find(p=>p.id===el('pedido-selecionado').value);el('pedido-detalhes').textContent=p?[p.departamento,p.protocolo,p.descricao].join('\n'):'';el('pedido-encerrado').checked=!!p?.encerrado;}
  async function carregar(id){pedidos=(await api('/api/admin/pedidos')).pedidos;const select=el('pedido-selecionado');select.replaceChildren(new Option('Selecione uma solicitação',''));for(const p of pedidos)select.add(new Option(p.protocolo+' — '+p.departamento+(p.encerrado?' (encerrada)':''),p.id));if(id)select.value=id;mostrarPedido();}
  el('pedido-selecionado').addEventListener('change',mostrarPedido);
  el('novo-pedido').addEventListener('submit',e=>{e.preventDefault();executar(async()=>{const d=await api('/api/admin/pedidos',{departamento:el('pedido-departamento').value,protocolo:el('pedido-protocolo').value,descricao:el('pedido-descricao').value});e.target.reset();await carregar(d.id);mensagem.textContent='Solicitação registrada. Você já pode consultar um telefone.';});});
