@@ -51,7 +51,7 @@ module.exports=function instalarAdmin(app,db,{wrap,production,verifyPassword,pho
  }));
  app.delete('/api/admin/pedidos/:id',wrap(async(req,res)=>{
   await autenticar(req);if(req.body?.confirmacao!=='EXCLUIR'||!await verifyPassword(req.body?.senha,senhaHash))throw fail(400,'Confirme EXCLUIR e sua senha de administrador.');
-  const c=await db.connect();try{await c.query('BEGIN');const p=await pedido(c,req.params.id);if(!p.encerrado)throw fail(409,'Encerre a solicitação antes de excluir.');await c.query('DELETE FROM cadmiv_admin_pedidos WHERE id=$1',[p.id]);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}res.json({ok:true});
+  const c=await db.connect();try{await c.query('BEGIN');const p=await pedido(c,req.params.id);if(!p.encerrado&&req.body?.encerrado!==true)throw fail(409,'Marque Averiguações encerradas antes de excluir.');await c.query('DELETE FROM cadmiv_admin_historico WHERE pedido_id=$1',[p.id]);await c.query('DELETE FROM cadmiv_admin_pedidos WHERE id=$1',[p.id]);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}res.json({ok:true});
  }));
  app.post('/api/admin/consultar-cliente',wrap(async(req,res)=>{
   await autorizarConsulta(req);const telefone=phone(req.body?.telefone),c=await db.connect();let cliente;
