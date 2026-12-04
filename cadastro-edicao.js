@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.getElementById('cancelar-exclusao').addEventListener('click',()=>{if(!deleting){ocultarSenhaExclusao();senhaExclusao.value='';dialog.close();}});dialog.addEventListener('cancel',e=>{if(deleting)e.preventDefault();else{ocultarSenhaExclusao();senhaExclusao.value='';}});
  button.addEventListener('click',async()=>{
   if(deleting)return;ocultarSenhaExclusao();const body={motivo:document.getElementById('motivo-exclusao').value,senha:document.getElementById('senha-exclusao').value,confirmacao:document.getElementById('texto-exclusao').value};
-  if(!body.motivo||!body.senha||body.confirmacao!=='EXCLUIR'){message.textContent='Escolha o motivo, informe sua Senha e digite EXCLUIR.';return;}
+  if(!body.motivo||!body.senha||body.confirmacao!=='EXCLUIR'){message.textContent='Escolha o Motivo, informe sua Senha e digite EXCLUIR.';return;}
   deleting=true;button.disabled=true;message.textContent='Excluindo seu Cadastro...';
   try{await apiCadastro('/api/me/excluir',body);fecharTodasCameras();dialog.close();const container=document.querySelector('.container');container.replaceChildren();const h=document.createElement('h2');h.textContent='Cadastro Excluído';const p=document.createElement('p');p.textContent='Seus Dados e os do Veículo foram Removidos deste Sistema. O acesso à conta foi Encerrado.';const a=document.createElement('a');a.href='index.html';a.textContent='Voltar ao Início';container.append(h,p,a);}
   catch(e){message.textContent=e.message;}finally{ocultarSenhaExclusao();deleting=false;button.disabled=false;document.getElementById('senha-exclusao').value='';}
