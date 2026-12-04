@@ -24,7 +24,7 @@ async function abrirCadastroExistente(){
   for(const key of ['nome','cpf','chassi','nota_fiscal']){const el=form.querySelector('[name="'+key+'"]');el.readOnly=true;el.setAttribute('aria-readonly','true');}
   for(const el of form.querySelectorAll('[name="tipo_identificacao"]')){el.checked=el.value===d.tipo_identificacao;el.disabled=true;el.required=false;}
   atualizarTipoIdentificacao();
-  if(!d.tipo_identificacao){document.getElementById('aviso-identificacao').textContent='O tipo de identificação não foi informado neste cadastro antigo. O número registrado será preservado.';document.getElementById('pergunta-identificacao').textContent='Identificação do Veículo Nº (tipo não informado):';}
+  if(!d.tipo_identificacao){document.getElementById('aviso-identificacao').textContent='O tipo de Identificação não foi informado neste Cadastro Antigo. O número registrado será preservado.';document.getElementById('pergunta-identificacao').textContent='Identificação do Veículo Nº (tipo não informado):';}
   for(const el of form.querySelectorAll('[name="combo"]')){el.checked=el.value===String(d.combo);el.disabled=true;}
   gerenciarCombo();window.cadmivEdicao.combo=Number(d.combo);
   for(const el of form.querySelectorAll('[name="origem_sem_nota"]')){el.checked=el.value===d.origem_sem_nota;el.disabled=true;}
