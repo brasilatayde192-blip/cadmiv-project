@@ -8,12 +8,12 @@ async function salvarEdicaoCadastro(b){
  fecharTodasCameras();await apiCadastro('/api/me',body,'PATCH');
  for(const f of fotosCadastro.values())f.changed=false;
  document.getElementById('senha-atual-edicao').value='';
- mostrarMensagemCadastro('Alterações salvas com sucesso! Se você alterou o telefone, use o novo número no próximo acesso.',false,true,true);
+ mostrarMensagemCadastro('Alterações Salvas com Sucesso! Se você Alterou o Número de Telefone, use o Novo Número no próximo Acesso.',false,true,true);
 }
 async function abrirCadastroExistente(){
- const form=document.getElementById('form-cadastro'),message=document.getElementById('mensagem-cadastro'),submit=document.getElementById('btn-enviar');submit.disabled=true;form.hidden=true;message.textContent='Carregando seu cadastro...';
+ const form=document.getElementById('form-cadastro'),message=document.getElementById('mensagem-cadastro'),submit=document.getElementById('btn-enviar');submit.disabled=true;form.hidden=true;message.textContent='Carregando seu Cadastro...';
  try{
-  const response=await fetch('/api/me',{cache:'no-store'});if(!response.ok)throw Error('Entre na sua conta para editar ou excluir seu cadastro.');const d=await response.json();
+  const response=await fetch('/api/me',{cache:'no-store'});if(!response.ok)throw Error('Entre na sua Conta para Editar ou Excluir seu Cadastro.');const d=await response.json();
   const modelo=form.querySelector('[name="modelo"]');
   const modelosAntigos={patinete:'Patinete (cadastro anterior)',monociclo:'Monociclo (cadastro anterior)'};
   if(modelosAntigos[d.modelo]&&![...modelo.options].some(o=>o.value===d.modelo))modelo.add(new Option(modelosAntigos[d.modelo],d.modelo));
@@ -39,20 +39,24 @@ async function abrirCadastroExistente(){
   for(let i=0;i<Number(d.combo);i++){
    const f=fotosCadastro.get(i);try{const r=await fetch('/api/me/foto/'+i,{cache:'no-store'});if(r.status===404)continue;if(!r.ok)throw Error();const url=URL.createObjectURL(await r.blob()),img=f.el.querySelector('[data-preview]');img.src=url;await img.decode();img.hidden=false;f.el.querySelector('[data-vazio]').hidden=true;f.el.querySelector('[data-remover]').hidden=false;URL.revokeObjectURL(url);}catch{f.el.querySelector('[data-aviso]').textContent='A foto existente não carregou. Ela será mantida se você não escolher outra.';}
   }
-  window.cadmivEdicao.pronto=true;message.textContent='Confira os dados e confirme sua senha ao final para salvar. O plano contratado permanece o mesmo.';form.hidden=false;submit.disabled=false;
+  window.cadmivEdicao.pronto=true;message.textContent='Confira os Dados e confirme sua Senha ao final para Salvar. O plano contratado permanece o mesmo.';form.hidden=false;submit.disabled=false;
  }catch(e){message.textContent=e.message;const a=document.createElement('a');a.href='login.html';a.textContent='Entrar na minha conta';message.append(document.createElement('br'),a);}
 }
 document.addEventListener('DOMContentLoaded',()=>{
  if(!window.cadmivEdicao.ativo)return;
  abrirCadastroExistente();
  const dialog=document.getElementById('confirmar-exclusao'),message=document.getElementById('mensagem-exclusao'),button=document.getElementById('executar-exclusao');let deleting=false;
- document.getElementById('abrir-exclusao').addEventListener('click',()=>{message.textContent='';document.getElementById('senha-exclusao').value='';document.getElementById('texto-exclusao').value='';dialog.showModal();});
- document.getElementById('cancelar-exclusao').addEventListener('click',()=>{if(!deleting)dialog.close();});dialog.addEventListener('cancel',e=>{if(deleting)e.preventDefault();});
+ const senhaExclusao=document.getElementById('senha-exclusao'),olhoExclusao=document.getElementById('olho-senha-exclusao');
+ function ocultarSenhaExclusao(){senhaExclusao.type='password';olhoExclusao.textContent='🙈';olhoExclusao.setAttribute('aria-label','Mostrar senha');olhoExclusao.setAttribute('aria-pressed','false');}
+ olhoExclusao.addEventListener('click',()=>alternarSenhaCadastro('senha-exclusao',olhoExclusao));
+ dialog.addEventListener('close',()=>{ocultarSenhaExclusao();senhaExclusao.value='';});
+ document.getElementById('abrir-exclusao').addEventListener('click',()=>{ocultarSenhaExclusao();message.textContent='';document.getElementById('senha-exclusao').value='';document.getElementById('texto-exclusao').value='';dialog.showModal();});
+ document.getElementById('cancelar-exclusao').addEventListener('click',()=>{if(!deleting){ocultarSenhaExclusao();senhaExclusao.value='';dialog.close();}});dialog.addEventListener('cancel',e=>{if(deleting)e.preventDefault();else{ocultarSenhaExclusao();senhaExclusao.value='';}});
  button.addEventListener('click',async()=>{
-  if(deleting)return;const body={motivo:document.getElementById('motivo-exclusao').value,senha:document.getElementById('senha-exclusao').value,confirmacao:document.getElementById('texto-exclusao').value};
-  if(!body.motivo||!body.senha||body.confirmacao!=='EXCLUIR'){message.textContent='Escolha o motivo, informe sua senha e digite EXCLUIR.';return;}
-  deleting=true;button.disabled=true;message.textContent='Excluindo seu cadastro...';
-  try{await apiCadastro('/api/me/excluir',body);fecharTodasCameras();dialog.close();const container=document.querySelector('.container');container.replaceChildren();const h=document.createElement('h2');h.textContent='Cadastro excluído';const p=document.createElement('p');p.textContent='Seus dados e os do veículo foram removidos deste sistema. O acesso à conta foi encerrado.';const a=document.createElement('a');a.href='index.html';a.textContent='Voltar ao Início';container.append(h,p,a);}
-  catch(e){message.textContent=e.message;}finally{deleting=false;button.disabled=false;document.getElementById('senha-exclusao').value='';}
+  if(deleting)return;ocultarSenhaExclusao();const body={motivo:document.getElementById('motivo-exclusao').value,senha:document.getElementById('senha-exclusao').value,confirmacao:document.getElementById('texto-exclusao').value};
+  if(!body.motivo||!body.senha||body.confirmacao!=='EXCLUIR'){message.textContent='Escolha o motivo, informe sua Senha e digite EXCLUIR.';return;}
+  deleting=true;button.disabled=true;message.textContent='Excluindo seu Cadastro...';
+  try{await apiCadastro('/api/me/excluir',body);fecharTodasCameras();dialog.close();const container=document.querySelector('.container');container.replaceChildren();const h=document.createElement('h2');h.textContent='Cadastro Excluído';const p=document.createElement('p');p.textContent='Seus Dados e os do Veículo foram Removidos deste Sistema. O acesso à conta foi Encerrado.';const a=document.createElement('a');a.href='index.html';a.textContent='Voltar ao Início';container.append(h,p,a);}
+  catch(e){message.textContent=e.message;}finally{ocultarSenhaExclusao();deleting=false;button.disabled=false;document.getElementById('senha-exclusao').value='';}
  });
 });
