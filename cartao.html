@@ -8,9 +8,28 @@
 @page{size:auto;margin:10mm}
 @media print{html,body{margin:0;padding:0;background:white;display:block}.screen-only{display:none!important}.big-cartao-container{width:185mm;max-width:100%;margin:0;border-radius:0;box-shadow:none;break-inside:avoid;page-break-inside:avoid;padding:6mm 14mm 5mm 6mm}.corpo-dados{display:flex;gap:5mm}.foto-container{flex-basis:34mm;width:34mm;height:45mm}.consulta{flex-direction:row;align-items:center}.consulta img{width:38mm;height:38mm}.consulta h2{font-size:14px}.consulta p{font-size:11px}.header-title{font-size:23px}.status{font-size:12px}.nota{font-size:10px;line-height:1.35}.footer{font-size:10px}a{color:inherit;text-decoration:none}.print-warning{display:block;font-size:10px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .disposicoes{font-size:11px;line-height:1.35;margin-top:12px}.disposicoes h3{font-size:12px;margin:8px 0}.disposicoes ol{padding-left:18px;margin:0}.disposicoes li{margin:6px 0}.retorno{text-align:center;margin-top:16px}.retorno a{display:block}.tools:has(select:disabled){opacity:.8}@media print{.disposicoes{font-size:10px;line-height:1.3}.disposicoes h3{font-size:11px}.disposicoes li{margin:5px 0}.footer p{margin:5px 0}}
+.marca-modelo-campos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.marca-modelo-campos>div{min-width:0}.marca-modelo-campos .valor-caixa{min-height:30px}
 </style>
 <script src="cartao.js" defer></script><script src="cliente.js" defer></script>
-</head>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ if(location.protocol!=='file:')return;
+ const set=(id,valor)=>{document.getElementById(id).textContent=valor;};
+ document.querySelector('.big-cartao-container').hidden=false;
+ document.getElementById('aviso-previa-local').hidden=false;
+ set('cliente_status','Prévia de aparência. Para acessar seu cartão real, entre na sua conta pelo site CADMIV.');
+ set('caixa_nome_real','NOME DO TITULAR — EXEMPLO');
+ set('caixa_marca_real','Marca de Exemplo');
+ set('caixa_modelo_real','Bicicleta Comum');
+ set('caixa_chassi_real','Série Nº: EXEMPLO123');
+ set('caixa_codigo_real','Doc. Nº EXEMPLO — SEM VALIDADE');
+ set('tipo-cartao','— Demonstração');
+ set('caixa_data_real','Prévia com dados fictícios');
+ set('validade-cartao','Sem validade como cartão');
+ document.getElementById('pessoa-cartao').disabled=true;
+ document.getElementById('imprimir-cartao').disabled=true;
+});
+</script></head>
 <body>
 <div class="screen-only tools">
 <select id="pessoa-cartao" aria-label="Cartão do Titular ou Dependente" disabled><option value="0">Titular</option></select>
@@ -18,19 +37,21 @@
 <button type="button" id="imprimir-cartao" disabled>Imprimir Segunda Via</button>
 </div>
 <article class="big-cartao-container" aria-label="Cartão Digital" hidden>
+<p id="aviso-previa-local" hidden style="background:#fff0c2;border:2px solid #9d6a00;padding:10px;font-weight:bold;text-align:center">PRÉVIA LOCAL — DEMONSTRAÇÃO SEM VALIDADE. Dados fictícios.</p>
 <div class="faixas-tricolores-direita" aria-hidden="true"><span class="laranja"></span><span class="verde"></span><span class="dourada"></span></div>
 <h2 class="header-title">CARTÃO DIGITAL CADMIV</h2><p class="subtitle">Registro Privado de Veículo <span id="tipo-cartao"></span></p>
 <div class="corpo-dados"><div class="foto-container"><img id="foto-pessoa" alt="Foto do Titular ou Dependente" hidden><span id="sem-foto">Sem foto(Foto Opcional)</span></div><div class="dados-container">
 <div class="label-grupo">Nome</div><div class="valor-caixa" id="caixa_nome_real">Carregando...</div>
-<div class="label-grupo">Marca — Modelo — Veículo Cadastrado no CADMIV</div><div class="valor-caixa" id="caixa_chassi_real">Carregando...</div>
+<div class="marca-modelo-campos"><div><div class="label-grupo">Marca do Veículo</div><div class="valor-caixa" id="caixa_marca_real">Carregando...</div></div><div><div class="label-grupo">Modelo do Veículo</div><div class="valor-caixa" id="caixa_modelo_real">Carregando...</div></div></div>
+<div class="label-grupo">Veículo Cadastrado no CADMIV</div><div class="valor-caixa" id="caixa_chassi_real">Carregando...</div>
 <div class="label-grupo">Código de Autenticidade</div><div class="valor-caixa" id="caixa_codigo_real">Doc. Nº — Carregando...</div></div></div>
-<section class="consulta"><img id="qr-veiculo" alt="QR-code de consulta do veículo" width="220" height="220" hidden><div><p>Use o QR-Code para obter Informações do Veículo registrado no cadastro da CADMIV e comparar com o veículo presente na abordagem. O QR-Code não confirma a Identidade do Portador nem substitui documentos legalmente exigidos.</p><a id="link-consulta" hidden aria-label="Abrir consulta do veículo">Abrir Consulta do Veículo</a></div></section>
-<section class="disposicoes"><h3>DISPOSIÇÕES LEGAIS E REGULAMENTARES</h3><ol>
+<section class="consulta"><img id="qr-veiculo" alt="QR-code de Consulta do Veículo" width="220" height="220" hidden><div><p>Use o QR-Code para obter Informações do Veículo registrado no cadastro da CADMIV e comparar com o veículo presente na abordagem. O QR-Code não confirma a Identidade do Portador nem substitui documentos legalmente exigidos.</p><a id="link-consulta" hidden aria-label="Abrir consulta do veículo">Abrir Consulta do Veículo</a></div></section>
+<section class="disposicoes"><h3>DISPOSIÇÕES LEGAIS  E  REGULAMENTARES:</h3><ol>
 <li>Este Cartão Digital é de uso Pessoal e Intransferível.</li>
 <li>A autenticidade deste Cartão Digital se deve aos Dados fornecidos pelo TITULAR. Em caso de Abordagem por Agente de Trânsito ou Autoridades Competentes, o Portador deverá apresentar documento atual com Foto (ex.: RG, CNH ou Passporte Vigente), para comprovação de sua Identidade.</li>
 <li>Qualquer tentativa de Adulteração Visual do Cartão Digital, com inserção de Códigos Falsificados, sujeitará o infrator às sanções Civis e Penais previstas na Legislação Brasileira.</li>
 <li>Caso faça empréstimo do seu Veículo cadastrado no CADMIV, recomenda-se ao Condutor portar Autorização Escrita do TITULAR, com Identificação do Veículo, Período de Uso e Assinatura do TITULAR.</li>
 </ol></section>
-<div class="footer"><strong>CADMIV = Cadastro Mobilidade Individual Veículo Autopropelido<br><brCadastro de Patrimônio Privado</strong><p id="caixa_data_real">Data de cadastro não carregada</p><p id="validade-cartao"></p><p><h3>www.cadmiv.com.br</h3></p></div>
+<div class="footer"><strong>CADMIV = Cadastro Mobilidade Individual Veículo Autopropelido<br><br>Cadastro de Patrimônio Privado</strong><p id="caixa_data_real">Data de cadastro não carregada</p><p id="validade-cartao"></p><p><h3>www.cadmiv.com.br</h3></p></div>
 </article><div class="screen-only retorno"><a class="back" href="index.html">Clique Aqui para Voltar ao Início</a></div>
 </body></html>

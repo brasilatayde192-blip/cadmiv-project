@@ -1,5 +1,5 @@
 'use strict';
-function nomeModelo(value){return ({bike_comum:'Bicicleta comum',bike_sem_acelerador:'Bicicleta elétrica sem acelerador',bike_com_acelerador:'Bicicleta elétrica com acelerador',bike_esportiva_alto_custo:'Bicicleta esportiva',bike_triciclo_comum:'Triciclo',bike_triciclo_especial:'Triciclo adaptado',patinete:'Patinete',monociclo:'Monociclo',patinete_comum:'Patinete comum',patinete_eletrico:'Patinete elétrico',monociclo_comum:'Monociclo comum',monociclo_eletrico:'Monociclo elétrico'})[value]||value;}
+function nomeModelo(value){return ({bike_comum:'Bicicleta Comum',bike_sem_acelerador:'Bicicleta Elétrica sem Acelerador',bike_com_acelerador:'Bicicleta Elétrica com Acelerador',bike_esportiva_alto_custo:'Bicicleta Esportiva de Alto Custo',bike_triciclo_comum:'Triciclo Comum',bike_triciclo_especial:'Triciclo Especial Elétrico com Acelerador',patinete:'Patinete',monociclo:'Monociclo',patinete_comum:'Patinete Comum',patinete_eletrico:'Patinete Elétrico',monociclo_comum:'Monociclo Comum',monociclo_eletrico:'Monociclo Elétrico'})[value]||value;}
 function rotuloIdentificacao(tipo){return ({chassi:'Chassi Nº',serie:'Série Nº',placa:'Placa Nº'})[tipo]||'Identificação Nº (tipo não informado)';}
 async function api(path,body,method){
  const options=body===undefined?{}:{method:method||'POST',headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:JSON.stringify(body)};
@@ -90,12 +90,13 @@ async function carregarCliente(){
  set('cartao_status','Situação: '+d.status+(d.status==='PENDENTE'?' — NÃO ATIVO':''));
  if(!document.getElementById('pessoa-cartao'))set('cliente_status','Situação: '+d.status+(d.status==='PENDENTE'?' — cadastro salvo, ainda não ativo.':''));
  if(typeof iniciarCartoes==='function')iniciarCartoes(d);
- set('caixa_nome_real',d.nome);set('caixa_chassi_real',d.marca+' — '+nomeModelo(d.modelo)+' — '+rotuloIdentificacao(d.tipo_identificacao)+': '+d.chassi);
+ set('caixa_nome_real',d.nome);set('caixa_marca_real',d.marca);set('caixa_modelo_real',nomeModelo(d.modelo));set('caixa_chassi_real',rotuloIdentificacao(d.tipo_identificacao)+': '+d.chassi);
  const qr=document.getElementById('qr-veiculo'),link=document.getElementById('link-consulta');
  if(qr&&link){qr.src='/api/me/qr';qr.hidden=false;link.href='fiscalizacao.html#codigo='+encodeURIComponent(d.codigo);link.hidden=false;}
  set('caixa_codigo_real','Doc. Nº '+d.codigo.toUpperCase());set('caixa_data_real',(d.renovado_em?'RENOVADO EM: ':'CADASTRADO EM: ')+new Date(d.renovado_em||d.criado_em).toLocaleDateString('pt-BR'));const validade=document.getElementById('validade-cartao');if(validade)validade.textContent=d.valido_ate?'VÁLIDO ATÉ: '+new Date(d.valido_ate).toLocaleDateString('pt-BR'):'';
 }
 document.addEventListener('DOMContentLoaded',()=>{
+ if(location.protocol==='file:'&&document.getElementById('pessoa-cartao'))return;
  if(document.getElementById('resultado_consulta')){
   const codigo=new URLSearchParams(location.hash.slice(1)).get('codigo');
   if(codigo)consultarVeiculo({codigo});
