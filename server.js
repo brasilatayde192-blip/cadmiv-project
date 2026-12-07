@@ -368,7 +368,12 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     await admin(req);
     const values=req.body?.centavos;
     if(!Array.isArray(values)||values.length!==3||values.some(n=>!Number.isSafeInteger(n)||n<1||n>100000000))throw fail(400,'Informe os três preços válidos em centavos.');
-    const c=await db.connect();try{await c.query('BEGIN');for(let i=0;i<3;i++)await c.query('UPDATE cadmiv_planos SET centavos=$1,atualizado_em=now() WHERE id=$2',[values[i],i+1]);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+    const renovacoes=req.body?.renovacao_centavos;
+    if(renovacoes!==undefined&&(!Array.isArray(renovacoes)||renovacoes.length!==3||renovacoes.some(n=>n!==null&&(!Number.isSafeInteger(n)||n<1||n>100000000))))throw fail(400,'Confira os três preços de renovação.');
+    const c=await db.connect();try{await c.query('BEGIN');for(let i=0;i<3;i++){
+      await c.query('UPDATE cadmiv_planos SET centavos=$1,atualizado_em=now() WHERE id=$2',[values[i],i+1]);
+      if(renovacoes!==undefined)await c.query('UPDATE cadmiv_planos SET renovacao_centavos=$1 WHERE id=$2',[renovacoes[i],i+1]);
+    }await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
     res.json({planos:await financeiro.planos(db)});
   }));
   for(const file of ['painel.html','painel.js'])app.get('/'+file,wrap(async(req,res)=>{await admin(req);res.sendFile(path.join(__dirname,file));}));

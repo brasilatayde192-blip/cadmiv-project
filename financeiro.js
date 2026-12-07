@@ -1,7 +1,7 @@
 'use strict';
 const crypto=require('node:crypto');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
-async function planos(db){return (await db.query('SELECT id,nome,centavos,atualizado_em FROM cadmiv_planos ORDER BY id')).rows;}
+async function planos(db){return (await db.query('SELECT id,nome,centavos,renovacao_centavos,atualizado_em FROM cadmiv_planos ORDER BY id')).rows;}
 
 // Interface interna para o futuro adaptador do banco. Nunca exposta como confirmação pública.
 // A referência é gerada no servidor e pode ser reservada antes da chamada ao provedor.

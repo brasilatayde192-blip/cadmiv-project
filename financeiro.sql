@@ -39,3 +39,6 @@ ALTER TABLE cadmiv_cobrancas ADD COLUMN IF NOT EXISTS pix_expira_em timestamptz;
 ALTER TABLE cadmiv_cobrancas ADD COLUMN IF NOT EXISTS pix_proxima_consulta timestamptz;
 CREATE INDEX IF NOT EXISTS cadmiv_pix_consulta
  ON cadmiv_cobrancas(provedor,pix_proxima_consulta) WHERE pix_proxima_consulta IS NOT NULL;
+
+-- Preço de renovação independente; sem valor até escolha do administrador.
+ALTER TABLE cadmiv_planos ADD COLUMN IF NOT EXISTS renovacao_centavos integer CHECK(renovacao_centavos BETWEEN 1 AND 100000000);
