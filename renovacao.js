@@ -20,8 +20,8 @@ async function carregarRenovacao(automatica=false){
    if(p.status==='AGUARDANDO')msg.textContent='Aguardando a confirmação do pagamento da renovação.';
    if(p.simulado)msg.textContent+=' Ambiente de homologação (teste).';
   }else if(d.renovacao_confirmada){document.getElementById('renovacao-concluida').hidden=false;msg.textContent='Renovação confirmada. Válido até '+new Date(d.valido_ate).toLocaleDateString('pt-BR')+'.';}
-  else{msg.textContent=d.status==='DESATIVADO'?'Cadastro desativado.':d.vencido?'A Renovação está temporariamente indisponível. Entre em contato com a CADMIV.':'A renovação será disponibilizada nos 30 dias anteriores ao vencimento. Antes disso, utilize sua Área do Cliente.';document.getElementById('renovacao-acesso').hidden=false;}
-  if(!automatica)feedback.textContent='Situação conferida às '+new Date().toLocaleTimeString('pt-BR')+'.';
+  else{msg.textContent=d.status==='DESATIVADO'?'Cadastro desativado.':d.vencido?'A Renovação está temporariamente indisponível.':'A Renovação será disponibilizada nos 30 dias anteriores ao Vencimento. Antes disso, utilize sua Área do Cliente.';document.getElementById('renovacao-acesso').hidden=false;}
+  if(!automatica)feedback.textContent='Situação Conferida às '+new Date().toLocaleTimeString('pt-BR')+'.';
  }catch(e){renovacaoAguardando=false;feedback.textContent=e.message;}
  finally{consultandoRenovacao=false;}
 }
