@@ -10,7 +10,7 @@ async function atualizar(){
   document.getElementById('mes-total').textContent=d.mes;
   document.getElementById('receita-total').textContent=dinheiro(d.receita);
   document.getElementById('pix-aviso').textContent=d.pix_disponivel
-   ?'Os recebimentos aparecem após a confirmação pela Efí.'
+   ?'Os recebimentos aparecem após a confirmação do Banco Efí.'
    :'As cobranças Pix estão desativadas neste servidor.';
   linhas('planos',d.planos.map(p=>{const venda=d.por_plano.find(v=>v.plano===p.id);return [p.nome,dinheiro(p.centavos),venda?.quantidade||0,dinheiro(venda?.centavos||0)];}));
   linhas('estados',d.por_uf.length?d.por_uf.map(u=>[u.uf,u.quantidade,(100*u.quantidade/d.mes).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%']):[['Sem recebimentos neste mês','0','—']]);
