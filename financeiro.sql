@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS cadmiv_cobrancas (
  criado_em timestamptz NOT NULL DEFAULT now(),
  UNIQUE(provedor,referencia)
 );
-
+CREATE UNIQUE INDEX IF NOT EXISTS cadmiv_cobranca_adesao ON cadmiv_cobrancas(cliente_id) WHERE cliente_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS cadmiv_recebimentos (
  cobranca_id uuid PRIMARY KEY REFERENCES cadmiv_cobrancas(id),
  provedor text NOT NULL,
@@ -42,9 +42,3 @@ CREATE INDEX IF NOT EXISTS cadmiv_pix_consulta
 
 -- Preço de renovação independente; sem valor até escolha do administrador.
 ALTER TABLE cadmiv_planos ADD COLUMN IF NOT EXISTS renovacao_centavos integer CHECK(renovacao_centavos BETWEEN 1 AND 100000000);
-
-ALTER TABLE cadmiv_veiculos ADD COLUMN IF NOT EXISTS validade_ate timestamptz;
-ALTER TABLE cadmiv_cobrancas ADD COLUMN IF NOT EXISTS finalidade text NOT NULL DEFAULT 'adesao' CHECK(finalidade IN ('adesao','renovacao'));
-ALTER TABLE cadmiv_cobrancas ADD COLUMN IF NOT EXISTS ciclo text NOT NULL DEFAULT 'adesao';
-DROP INDEX IF EXISTS cadmiv_cobranca_adesao;
-CREATE UNIQUE INDEX IF NOT EXISTS cadmiv_cobranca_ciclo ON cadmiv_cobrancas(cliente_id,finalidade,ciclo) WHERE cliente_id IS NOT NULL;
