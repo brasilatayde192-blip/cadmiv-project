@@ -10,7 +10,7 @@ function alternarVisibilidadeSenha(){alternar('login_senha','icone_olho');}
 function alternarOlhoAlerta(){alternar('alerta_senha','icone_olho_alerta');}
 async function realizarLogin(renovar=false){
  const box=document.getElementById('alerta-login');
- try{const d=await api('/api/login',{telefone:document.getElementById('login_telefone').value,senha:document.getElementById('login_senha').value});if((d.renovar||renovar)&&!d.alerta_ativo){await carregarRenovacao();return;}location.assign('botao.html');}
+ try{const d=await api('/api/login',{telefone:document.getElementById('login_telefone').value,senha:document.getElementById('login_senha').value});if((d.renovar||renovar)&&(!d.alerta_ativo||renovar)){await carregarRenovacao();return;}location.assign('botao.html');}
  catch(e){box.textContent=e.message;box.style.display='block';}
 }
 function mostrarSaudeConsulta(saude){

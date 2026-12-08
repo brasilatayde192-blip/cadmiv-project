@@ -123,7 +123,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     if(!rows.length)throw fail(401,'Sessão expirada. Entre novamente.');return rows[0].cliente_id;
   }
   async function session(c,id){const token=crypto.randomBytes(32).toString('hex');await c.query("INSERT INTO cadmiv_sessoes(token_hash,cliente_id,expira) VALUES($1,$2,now()+interval '8 hours')",[digest(token),id]);return token;}
-  async function situacao(id){const {rows}=await db.query('SELECT status,ativado_em,renovado_em FROM cadmiv_veiculos WHERE cliente_id=$1',[id]);if(!rows.length)throw fail(404,'Cadastro não localizado.');return {...rows[0],...vigencia(rows[0])};}
+  async function situacao(id){const {rows}=await db.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1',[id]);if(!rows.length)throw fail(404,'Cadastro não localizado.');return {...rows[0],...vigencia(rows[0])};}
   app.get('/api/me/pix',wrap(async(req,res)=>{
     const id=await current(req);
     res.json(pix ? await pix.estado(id,{qr:req.query.qr==='1'}) : {disponivel:false});
@@ -134,8 +134,8 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     res.json(await pix.emitir(id,req.body?.centavos));
   }));
   app.get('/pagamento-pix.js',(req,res)=>res.sendFile(path.join(__dirname,'pagamento-pix.js')));
-  app.get('/api/me/renovacao',wrap(async(req,res)=>{const d=await situacao(await current(req));res.json({...d,pagamento_disponivel:false});}));
-  app.post('/api/me/renovacao',wrap(async(req,res)=>{await current(req);throw fail(409,'A renovação por PIX ainda não está disponível. Nenhuma cobrança foi gerada.');}));
+  app.get('/api/me/renovacao',wrap(async(req,res)=>{const d=await situacao(await current(req));const pagamento=pix?await pix.estado(await current(req),{renovacao:true,qr:true}):{disponivel:false};res.json({...d,pagamento_disponivel:pagamento.disponivel,pix:pagamento});}));
+  app.post('/api/me/renovacao',wrap(async(req,res)=>{const id=await current(req);if(!pix)throw fail(409,'O Pix está indisponível.');res.json(await pix.emitir(id,req.body?.centavos,{renovacao:true}));}));
   function setCookie(res,token,maxAge=28800000){res.cookie('cadmiv_session',token,{httpOnly:true,secure:production,sameSite:'strict',maxAge,path:'/'});}
   app.get('/healthz',wrap(async(req,res)=>{await db.query('SELECT 1');res.json({status:'ok'});}));
   app.post('/api/chassi/verificar',wrap(async(req,res)=>{const {rows}=await db.query('SELECT 1 FROM cadmiv_veiculos WHERE chassi_normalizado=$1',[normalizeChassi(req.body.chassi)]);res.json({cadastrado:rows.length>0});}));
@@ -242,7 +242,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       const valid=await verifyPassword(req.body.senha,rows[0]?.senha_hash||'0'.repeat(32)+':'+'0'.repeat(128));
       if(!rows.length||!valid)throw fail(401,'Telefone ou senha incorretos.');
       if(cookie(req))await c.query('DELETE FROM cadmiv_sessoes WHERE token_hash=$1',[digest(cookie(req))]);
-      const v=await c.query('SELECT status,ativado_em,renovado_em FROM cadmiv_veiculos WHERE cliente_id=$1',[rows[0].id]);
+      const v=await c.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1',[rows[0].id]);
       const token=await session(c,rows[0].id);await c.query('COMMIT');setCookie(res,token);res.json({ok:true,renovar:vigencia(v.rows[0]).vencido,alerta_ativo:v.rows[0].status==='ROUBO'});
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }));
@@ -273,7 +273,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     res.type('image/svg+xml').send(await QRCode.toString(url.href,{type:'svg',margin:4,errorCorrectionLevel:'M'}));
   }));
   app.get('/api/me',wrap(async(req,res)=>{
-    const id=await current(req);const {rows}=await db.query(`SELECT c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.tipo_identificacao,v.ativado_em,v.renovado_em,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);res.json({...rows[0],...vigencia(rows[0])});
+    const id=await current(req);const {rows}=await db.query(`SELECT c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.tipo_identificacao,v.ativado_em,v.renovado_em,v.validade_ate,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);res.json({...rows[0],...vigencia(rows[0])});
   }));
   app.patch('/api/me',wrap(async(req,res)=>{
     const id=await current(req),body=req.body;
@@ -317,7 +317,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     const c=await db.connect();
     try{
       await c.query('BEGIN');
-      const vehicle=await c.query('SELECT status,ativado_em,renovado_em FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
+      const vehicle=await c.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
       const v=vehicle.rows[0];
       if(!v||!['ATIVO','ROUBO','ADORMECIDO'].includes(v.status))throw fail(409,'O cadastro não está ativo para acionar o Alerta de Furto ou Roubo.');
       if(vigencia(v).vencido)throw fail(409,'Seu Cartão Digital está vencido. Acesse Fazer Renovação do Cartão Digital na página de acesso.');
@@ -331,7 +331,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       await c.query('BEGIN');
       const {rows:clientes}=await c.query('SELECT senha_hash FROM cadmiv_clientes WHERE id=$1 FOR UPDATE',[id]);
       if(!clientes.length||!await verifyPassword(req.body?.senha,clientes[0].senha_hash))throw fail(401,'Senha incorreta.');
-      const {rows}=await c.query('SELECT status,ativado_em,renovado_em FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
+      const {rows}=await c.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
       const v=rows[0];
       if(!v||v.status!=='ROUBO')throw fail(409,'Não há Alerta de Furto ou Roubo ativo neste cadastro.');
       const status=vigencia(v).vencido?'ADORMECIDO':'ATIVO';
@@ -341,7 +341,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   }));
   app.post('/api/consultar',wrap(async(req,res)=>{
     const porChassi=req.body.chassi!==undefined;
-    const result=await db.query('SELECT v.status,v.ativado_em,v.renovado_em,v.marca,v.modelo,v.cor,v.tipo_identificacao,v.chassi_normalizado AS chassi,c.telefone,c.privado FROM cadmiv_veiculos v JOIN cadmiv_clientes c ON c.id=v.cliente_id WHERE '+(porChassi?'v.chassi_normalizado':'v.codigo')+'=$1',[porChassi?normalizeChassi(req.body.chassi):text(req.body.codigo,'código',64)]);
+    const result=await db.query('SELECT v.status,v.ativado_em,v.renovado_em,v.validade_ate,v.marca,v.modelo,v.cor,v.tipo_identificacao,v.chassi_normalizado AS chassi,c.telefone,c.privado FROM cadmiv_veiculos v JOIN cadmiv_clientes c ON c.id=v.cliente_id WHERE '+(porChassi?'v.chassi_normalizado':'v.codigo')+'=$1',[porChassi?normalizeChassi(req.body.chassi):text(req.body.codigo,'código',64)]);
     if(!result.rows.length)return res.json({status:'INVALIDO',mensagem:'Veículo não localizado na base CADMIV.'});
     const messages={PENDENTE:'Cadastro em andamento — ainda não ativo.',ATIVO:'Cadastro ativo.',ROUBO:'Alerta de furto ou roubo registrado pelo titular.',DESATIVADO:'Cadastro desativado.',ADORMECIDO:'Cadastro aguardando renovação.'};
     const r={...result.rows[0],...vigencia(result.rows[0])},publico={status:r.status,mensagem:messages[r.status],marca:r.marca,modelo:r.modelo,cor:r.cor,chassi:r.chassi,tipo_identificacao:r.tipo_identificacao};

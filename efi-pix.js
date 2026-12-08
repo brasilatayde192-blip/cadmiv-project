@@ -141,22 +141,27 @@ function conectar(env) {
 
 function criarPix(db, env = process.env, request) {
   if (!env.EFI_PIX_AMBIENTE) return null;
+  const {vigencia}=require('./vigencia');
   const provedor = 'efi-' + env.EFI_PIX_AMBIENTE;
   const chave = env.EFI_PIX_CHAVE;
   const api = request ?? conectar(env);
   const simulado = env.EFI_PIX_AMBIENTE === 'homologacao';
 
-  async function estado(clienteId, { qr = false } = {}) {
+  async function estado(clienteId, { qr = false, renovacao = false } = {}) {
+    const {rows:[v]}=await db.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1',[clienteId]);
+    const prazo=v&&vigencia(v).valido_ate;
+    if(renovacao&&(!v||!['ATIVO','ROUBO','ADORMECIDO'].includes(v.status)||!prazo||Date.parse(prazo)>Date.now()+30*86400000))return {disponivel:false};
     const { rows: [row] } = await db.query(`
-      SELECT v.status, p.centavos AS preco, c.*, r.pago_em
+      SELECT v.status, CASE WHEN $2::text='renovacao' THEN p.renovacao_centavos ELSE p.centavos END AS preco, c.*, r.pago_em
       FROM cadmiv_veiculos v JOIN cadmiv_planos p ON p.id=v.combo
-      LEFT JOIN cadmiv_cobrancas c ON c.cliente_id=v.cliente_id
+      LEFT JOIN cadmiv_cobrancas c ON c.cliente_id=v.cliente_id AND c.finalidade=$2 AND c.ciclo=$3
       LEFT JOIN cadmiv_recebimentos r ON r.cobranca_id=c.id
-      WHERE v.cliente_id=$1`, [clienteId]);
+      WHERE v.cliente_id=$1`, [clienteId,renovacao?'renovacao':'adesao',renovacao?prazo:'adesao']);
     if (!row || (row.provedor && row.provedor !== provedor)) return { disponivel: false };
+    if(renovacao&&row.preco==null&&!row.id)return {disponivel:false};
     const { centavos, pix_expira_em, pix_copia_cola, pago_em } = row;
     if (pago_em) return { disponivel: true, status: 'PAGO', centavos, simulado };
-    if (row.status !== 'PENDENTE') return { disponivel: false };
+    if (!renovacao && row.status !== 'PENDENTE') return { disponivel: false };
     if (pix_expira_em && Date.parse(pix_expira_em) <= Date.now()) {
       return { disponivel: true, status: 'EXPIRADO', centavos, simulado };
     }
@@ -198,10 +203,12 @@ function criarPix(db, env = process.env, request) {
     }
   }
 
-  async function emitir(clienteId, centavosAceitos) {
+  async function emitir(clienteId, centavosAceitos, {renovacao=false}={}) {
+    const {rows:[v]}=await db.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1',[clienteId]);
+    const ciclo=renovacao?(v&&vigencia(v).valido_ate):'adesao';
     if (!Number.isSafeInteger(centavosAceitos) || centavosAceitos <= 0) throw erro(400, 'Confira o valor da cobrança.');
-    const referencia = createHash('sha256').update(provedor + ':' + clienteId).digest('hex').slice(0, 32);
-    const cobranca = await registrarCobranca(db, { clienteId, provedor, referencia, centavosAceitos });
+    const referencia = createHash('sha256').update(provedor + ':' + clienteId + (renovacao?':renovacao:'+ciclo:'')).digest('hex').slice(0, 32);
+    const cobranca = await registrarCobranca(db, { clienteId, provedor, referencia, centavosAceitos,finalidade:renovacao?'renovacao':'adesao',ciclo });
     await db.query(`UPDATE cadmiv_cobrancas SET pix_proxima_consulta=now()+interval '45 seconds'
       WHERE id=$1 AND pix_proxima_consulta IS NULL AND pix_expira_em IS NULL
       AND NOT EXISTS (SELECT 1 FROM cadmiv_recebimentos WHERE cobranca_id=$1)`, [cobranca.id]);
@@ -218,7 +225,8 @@ function criarPix(db, env = process.env, request) {
       }
     }
     await verificar(cobranca, resposta);
-    return estado(clienteId, { qr: true });
+    if(renovacao&&(await db.query('SELECT 1 FROM cadmiv_recebimentos WHERE cobranca_id=$1',[cobranca.id])).rows.length)return {disponivel:true,status:'PAGO',centavos:cobranca.centavos,simulado};
+    return estado(clienteId, { qr: true,renovacao });
   }
 
   async function conciliar() {
