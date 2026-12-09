@@ -18,7 +18,7 @@
         .alert-box { background-color: #fadbd8; border-left: 5px solid #e74c3c; color: #78281f; padding: 15px; border-radius: 5px; margin-top: 15px; display: none; font-weight: bold; font-size: 13px; text-align: center; }
     </style> 
      
-<script src="cliente.js" defer></script><script src="renovacao.js" defer></script><style>body{height:auto;min-height:100vh;flex-direction:column;padding:24px;box-sizing:border-box}.marca-cadmiv{font:700 32px Arial,sans-serif;color:#111;text-align:left;margin:0 0 24px}#renovacao{box-sizing:border-box;width:100%;max-width:550px;margin:24px auto;padding:24px;border:2px solid #e3b735;border-radius:10px;background:#fff3bd;text-align:left}#renovacao p{color:#3c3422;font-size:17px;line-height:1.5}#renovacao .tarja{display:block;box-sizing:border-box;width:100%;background:#27823c;color:white;font:bold 16px Arial;padding:16px;border:0;border-radius:5px;text-align:center;margin:16px 0;text-decoration:none;cursor:pointer}#renovacao button : not (: disabled ) { cursor : pointer ; }opacity:.65; #renovacao button : disabled {cursor:not-allowed ; } [hidden]{display:none!important}</style></head> 
+<script src="cliente.js" defer></script><script src="renovacao.js" defer></script><style>body{height:auto;min-height:100vh;flex-direction:column;padding:24px;box-sizing:border-box}.marca-cadmiv{font:700 32px Arial,sans-serif;color:#111;text-align:left;margin:0 0 24px}#renovacao{box-sizing:border-box;width:100%;max-width:550px;margin:24px auto;padding:24px;border:2px solid #e3b735;border-radius:10px;background:#fff3bd;text-align:left}#renovacao p{color:#3c3422;font-size:17px;line-height:1.5}#renovacao .tarja{display:block;box-sizing:border-box;width:100%;background:#27823c;color:white;font:bold 16px Arial;padding:16px;border:0;border-radius:5px;text-align:center;margin:16px 0;text-decoration:none;cursor:pointer}#renovacao button:not(:disabled){cursor:pointer}#renovacao button:disabled{cursor:not-allowed;opacity:.65}#renovacao .renovacao-acoes{display:flex;gap:16px;align-items:stretch}#renovacao .renovacao-acoes button{flex:1;min-width:0;padding:10px 8px;font:inherit;border:1px solid #817655;border-radius:5px;background:#fff;color:#2c3e50} [hidden]{display:none!important}</style></head> 
 <body> 
     <div class="login-container"> 
         <h1 class="marca-cadmiv">CADMIV</h1><h2>Acesso ao Seu Cadastro na CADMIV</h2> 
@@ -44,7 +44,7 @@
         <p><button type="button" id="esqueci-login" aria-expanded="false" aria-controls="recuperacao-login" style="border:0;background:none;padding:0;color:#246894;text-decoration:underline;font:inherit;cursor:pointer">Esqueci Meu Login</button></p>
         <section id="recuperacao-login" hidden aria-labelledby="titulo-recuperacao-login">
             <h2 id="titulo-recuperacao-login">Esqueci Meu Login</h2>
-            <p>No CADMIV, seu login é o telefone cadastrado com DDD. Informe seu e-mail cadastrado para receber esse telefone por e-mail.</p>
+            <p>No CADMIV, seu login é o Telefone Cadastrado com DDD. Informe seu e-mail Cadastrado para receber esse Telefone por e-mail.</p>
             <form id="form-recuperar-login">
                 <label for="email-recuperar-login">E-mail cadastrado:</label>
                 <input id="email-recuperar-login" name="email" type="email" autocomplete="email" maxlength="254" required>
@@ -52,7 +52,7 @@
             </form>
             <p id="mensagem-recuperar-login" role="status" aria-live="polite" style="line-height:1.5;overflow-wrap:anywhere"></p>
             <p>Você precisa ter acesso ao e-mail usado no cadastro. Sua senha não será alterada.</p>
-            <button type="button" id="fechar-recuperacao-login">Voltar ao acesso</button>
+            <button type="button" id="fechar-recuperacao-login">Voltar ao acesso do Cliente</button>
         </section>
         <script>
         (()=>{
@@ -79,5 +79,5 @@
         <p><a href="admin-login.html">Acesso exclusivo do Administrador</a></p>
         <div class="footer-text"><h2>Plataforma sob Conformidade de Proteção Privado.</h2></div> 
     </div> 
-<section id="renovacao" hidden aria-labelledby="titulo-renovacao" tabindex="-1"><h2 id="titulo-renovacao">Renovação do Cartão Digital</h2><p id="mensagem-renovacao" role="status" aria-live="polite"></p><div id="renovacao-pendente" hidden><p>Caro Cliente, Agradecemos por Lembrar de Renovar seu Cartão Digital. Seu Patrimônio Merece.</p><p id="renovacao-valor"></p><button class="tarja" id="gerar-renovacao" type="button" onclick="gerarRenovacaoPix()">Gerar Pix de Renovação</button><div id="renovacao-qr" hidden><img id="renovacao-imagem" alt="QR Code da renovação" width="220" height="220"><label for="renovacao-copia">Pix Copia e Cola</label><input id="renovacao-copia" readonly style="width:100%;box-sizing:border-box"><button type="button" onclick="copiarRenovacaoPix()">Copiar Código Pix</button></div></div><div id="renovacao-concluida" hidden><p>Prezado Cliente, a CADMIV Agradece a Renovação do seu CARTÃO DIGITAL.</p><a class="tarja" href="cartao.html">Imprimir Cartão Digital com a Data da Renovação</a></div><a id="renovacao-acesso" class="tarja" href="botao.html" hidden>Acessar Área do Cliente</a><button type="button" onclick="carregarRenovacao()">Conferir Situação</button> <button type="button" onclick="sair()">Sair da Conta</button></section></body> 
+<section id="renovacao" hidden aria-labelledby="titulo-renovacao" tabindex="-1"><h2 id="titulo-renovacao">Renovação do Cartão Digital</h2><p id="mensagem-renovacao" role="status" aria-live="polite"></p><div id="renovacao-pendente" hidden><p>Caro Cliente, Agradecemos por Lembrar de Renovar seu Cartão Digital. Seu Patrimônio Merece.</p><p id="renovacao-valor"></p><button class="tarja" id="gerar-renovacao" type="button" onclick="gerarRenovacaoPix()">Gerar Pix de Renovação</button><div id="renovacao-qr" hidden><img id="renovacao-imagem" alt="QR Code da renovação" width="220" height="220"><label for="renovacao-copia">Pix Copia e Cola</label><input id="renovacao-copia" readonly style="width:100%;box-sizing:border-box"><button type="button" onclick="copiarRenovacaoPix()">Copiar Código Pix</button></div></div><div id="renovacao-concluida" hidden><p>Prezado Cliente, a CADMIV Agradece a Renovação do seu CARTÃO DIGITAL.</p><a class="tarja" href="cartao.html">Imprimir Cartão Digital com a Data da Renovação</a></div><a id="renovacao-acesso" class="tarja" href="botao.html" hidden>Acessar Área do Cliente</a><div class="renovacao-acoes"><button type="button" onclick="carregarRenovacao()">Conferir Situação</button><button type="button" onclick="sair()">Encerrar Acesso</button></div></section></body> 
 </html>
