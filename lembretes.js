@@ -19,29 +19,22 @@ async function enviarLembretes(db,{send,origin,from,now=()=>new Date()}){
  for(const v of rows){
   const aviso=lembrete(v,agora);if(!aviso)continue;
   const key='renovacao-'+createHash('sha256').update(v.id+'|'+aviso.valido_ate+'|'+aviso.tipo).digest('hex');
-  const payload=montarLembrete(v,aviso,{from,origin});
+  const data=new Date(aviso.valido_ate).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  const preco=v.renovacao_centavos==null?'O preço da renovação ainda não foi definido.':('Valor da Renovação do seu Plano: '+new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v.renovacao_centavos/100)+'. Confira o Valor Vigente antes de gerar a Cobrança.');
+  const payload={from,to:[v.email],subject:'CADMIV — Lembrete de Renovação do Cartão Digital',text:
+   'Prezado Cliente,\n\n'+(aviso.tipo==='vencido'?'Seu Cartão Digital venceu em ':'Seu Cartão Digital vencerá em : ')+data+'.\n\n'+preco+'\n\nSeu Cadastro continua guardado na CADMIV. Acesse sua Conta para Consultar a Situação e as Orientações de Renovação:\n'+url.href+'\n\nA Renovação será efetivada após a Confirmação do Pagamento. Se Renovar antes do Vencimento, o novo ano será contado a partir do Vencimento Atual; se já estiver Vencido, a partir do Pagamento. Se o PIX ainda estiver Indisponível, aguarde a Liberação na sua área do Cliente.\n\nA CADMIV não solicita sua Senha por e-mail e nem por Telefone.\n\nCADMIV — Cadastro Mobilidade Individual Veículo Autopropelido<br><h3>www.cadmiv.com.br</br>'};
   await db.query('INSERT INTO cadmiv_lembretes(chave,cliente_id,payload,criado_em,tentar_em) VALUES($1,$2,$3,$4,$4) ON CONFLICT DO NOTHING',[key,v.id,JSON.stringify(payload),agora]);
   const claim=await db.query("UPDATE cadmiv_lembretes SET tentar_em=$2::timestamptz+interval '1 hour' WHERE chave=$1 AND enviado_em IS NULL AND tentar_em<=$2 AND criado_em>$2::timestamptz-interval '23 hours' RETURNING payload",[key,agora]);
   if(!claim.rows.length)continue;
   try{
    await send({payload:claim.rows[0].payload,key});
    await db.query('UPDATE cadmiv_lembretes SET enviado_em=$2 WHERE chave=$1',[key,now()]);
-  }catch{console.error('Lembrete de renovação pendente: confira o serviço de e-mail.');}
+  }catch{console.error('Lembrete de Renovação Pendente: Confira o serviço de e-mail.');}
  }
 }
 function iniciarLembretes(db,options){
  let executando=false;
- const run=async()=>{if(executando)return;executando=true;try{await enviarLembretes(db,options);}catch{console.error('Não foi possível verificar lembretes de renovação.');}finally{executando=false;}};
+ const run=async()=>{if(executando)return;executando=true;try{await enviarLembretes(db,options);}catch{console.error('Não foi possível verificar Lembretes de Renovação.');}finally{executando=false;}};
  run();const timer=setInterval(run,3600000);timer.unref();return ()=>clearInterval(timer);
 }
-function montarLembrete(v,aviso,{from,origin,teste=false}){
- const url=new URL('/login.html?renovar=1',origin);
-   const data=new Date(aviso.valido_ate).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
-  const preco=v.renovacao_centavos==null?'O preço da renovação ainda não foi definido.':('Valor da renovação do seu plano: '+new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v.renovacao_centavos/100)+'. Confira o valor vigente antes de gerar a cobrança.');
-  const payload={from,to:[v.email],subject:'CADMIV — lembrete de renovação do Cartão Digital',text:
-   'Prezado cliente,\n\n'+(aviso.tipo==='vencido'?'Seu Cartão Digital venceu em ':'Seu Cartão Digital vencerá em ')+data+'.\n\n'+preco+'\n\nSeu cadastro continua guardado na CADMIV. Acesse sua conta para consultar a situação e as orientações de renovação:\n'+url.href+'\n\nA renovação será efetivada após a confirmação do pagamento. Se renovar antes do vencimento, o novo ano será contado a partir do vencimento atual; se já estiver vencido, a partir do pagamento. Se o PIX ainda estiver indisponível, aguarde a liberação na sua área do cliente.\n\nA CADMIV não solicita sua senha por e-mail.\n\nCADMIV — Cadastro Mobilidade Individual Veículo Autopropelido'};
-
- if(teste){payload.subject='[TESTE] '+payload.subject;payload.text='MENSAGEM DE TESTE — dados de demonstração. Este envio não altera cadastro, validade ou pagamento.\n\n'+payload.text;}
- return payload;
-}
-module.exports={lembrete,enviarLembretes,iniciarLembretes,montarLembrete};
+module.exports={lembrete,enviarLembretes,iniciarLembretes};
