@@ -95,7 +95,7 @@ async function migrate(db) {
   try { await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(72410831)'); await c.query(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8')); await c.query(fs.readFileSync(path.join(__dirname,'financeiro.sql'),'utf8')); await c.query('COMMIT'); }
   catch(e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
 }
-function createApp(db,{production=false,origin='http://localhost:10000',sendResetEmail=null,sendLoginEmail=null,adminClienteId=process.env.CADMIV_ADMIN_CLIENTE_ID||'',adminLogin=process.env.CADMIV_ADMIN_LOGIN||'',adminSenhaHash=process.env.CADMIV_ADMIN_SENHA_HASH||'',adminConsultaHash=process.env.CADMIV_ADMIN_CONSULTA_HASH||'',pix=null}={}) {
+function createApp(db,{production=false,origin='http://localhost:10000',sendResetEmail=null,sendLoginEmail=null,sendRenewalEmail=null,mailFrom=process.env.MAIL_FROM||'',adminClienteId=process.env.CADMIV_ADMIN_CLIENTE_ID||'',adminLogin=process.env.CADMIV_ADMIN_LOGIN||'',adminSenhaHash=process.env.CADMIV_ADMIN_SENHA_HASH||'',adminConsultaHash=process.env.CADMIV_ADMIN_CONSULTA_HASH||'',pix=null}={}) {
   const resetTasks=new Set();
   const app=express(); app.locals.resetTasks=resetTasks; app.disable('x-powered-by'); if(production) app.set('trust proxy',1);
   app.use((req,res,next)=>{res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});next();});
@@ -362,6 +362,20 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     if(!adminClienteId)throw fail(403,'Painel privado: administrador ainda não configurado.');
     if(await current(req)!==adminClienteId)throw fail(403,'Acesso restrito ao administrador.');
   }
+  app.post('/api/admin/testar-email-renovacao',wrap(async(req,res)=>{
+    await admin(req);
+    if(!/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(adminSenhaHash)||!await verifyPassword(req.body?.senha,adminSenhaHash))throw fail(401,'Confirme sua senha de entrada no painel.');
+    if(!sendRenewalEmail||!mailFrom)throw fail(409,'O serviço de e-mail não está configurado.');
+    const email=text(req.body?.email,'e-mail',254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Confira o e-mail de destino.');
+    const plano=Number(req.body?.plano);if(![1,2,3].includes(plano))throw fail(400,'Selecione um plano.');
+    const p=(await financeiro.planos(db)).find(p=>p.id===plano);
+    const chave=digest('teste-email-renovacao:'+adminLogin);
+    const limite=await db.query(`INSERT INTO cadmiv_limites(chave,quantidade,expira) VALUES($1,1,now()+interval '1 hour') ON CONFLICT(chave) DO UPDATE SET quantidade=CASE WHEN cadmiv_limites.expira<now() THEN 1 ELSE cadmiv_limites.quantidade+1 END,expira=CASE WHEN cadmiv_limites.expira<now() THEN now()+interval '1 hour' ELSE cadmiv_limites.expira END RETURNING quantidade`,[chave]);
+    if(limite.rows[0].quantidade>3)throw fail(429,'Limite de três testes por hora. Confira sua caixa de entrada e o spam.');
+    const payload=require('./lembretes').montarLembrete({email,renovacao_centavos:p.renovacao_centavos},{tipo:'aviso',valido_ate:new Date(Date.now()+30*86400000).toISOString()},{from:mailFrom,origin,teste:true});
+    try{await sendRenewalEmail({payload,key:'teste-renovacao-'+crypto.randomUUID()});}catch{throw fail(502,'Não foi possível confirmar o envio. Confira sua caixa de entrada antes de tentar novamente.');}
+    res.json({mensagem:'O serviço de e-mail aceitou o envio do teste. Confira sua caixa de entrada e o spam; a entrega ainda precisa ser confirmada.'});
+  }));
   app.get('/api/planos',wrap(async(req,res)=>res.json({planos:await financeiro.planos(db)})));
   app.get('/api/admin/financeiro',wrap(async(req,res)=>{await admin(req);res.json({...await financeiro.resumo(db),pix_disponivel:Boolean(pix)});}));
   app.put('/api/admin/planos',wrap(async(req,res)=>{
@@ -408,7 +422,7 @@ async function start(){
   await migrate(db);
   const stopLembretes=process.env.RENEWAL_REMINDERS_ENABLED==='true'?
     iniciarLembretes(db,{send:createRenewalMailer(),origin,from:process.env.MAIL_FROM}):()=>{};
-  const server=createApp(db,{production,origin,sendResetEmail:createResetMailer(),sendLoginEmail:createLoginMailer(),pix}).listen(process.env.PORT||10000,'0.0.0.0',()=>console.log('CADMIV iniciado com PostgreSQL.'));
+  const server=createApp(db,{production,origin,sendResetEmail:createResetMailer(),sendLoginEmail:createLoginMailer(),sendRenewalEmail:createRenewalMailer(),pix}).listen(process.env.PORT||10000,'0.0.0.0',()=>console.log('CADMIV iniciado com PostgreSQL.'));
   let consultando=false;
   async function consultarPix(){
     if(consultando)return;

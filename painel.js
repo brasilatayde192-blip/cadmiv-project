@@ -27,3 +27,8 @@ document.getElementById('precos').addEventListener('submit',async e=>{
  }catch(e){message.textContent=e.message;}finally{button.disabled=false;}
 });
 document.getElementById('atualizar').addEventListener('click',atualizar);atualizar();setInterval(()=>{if(!document.hidden)atualizar();},30000);
+
+document.getElementById('teste-email-renovacao')?.addEventListener('submit',async e=>{
+ e.preventDefault();const botao=e.target.querySelector('button[type=submit]'),senha=document.getElementById('teste-email-senha'),mensagem=document.getElementById('teste-email-estado');if(botao.disabled)return;botao.disabled=true;mensagem.textContent='Enviando teste...';
+ try{const r=await fetch('/api/admin/testar-email-renovacao',{method:'POST',headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:JSON.stringify({email:document.getElementById('teste-email-destino').value.trim(),plano:Number(document.getElementById('teste-email-plano').value),senha:senha.value})});const d=await r.json();if(!r.ok)throw Error(d.erro||'Não foi possível enviar.');mensagem.textContent=d.mensagem;}catch(erro){mensagem.textContent=erro.message;}finally{senha.value='';senha.type='password';const olho=e.target.querySelector('[data-mostrar-senha]');olho.textContent='🙈';olho.setAttribute('aria-label','Mostrar senha');olho.setAttribute('aria-pressed','false');botao.disabled=false;}
+});
