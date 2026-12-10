@@ -76,11 +76,42 @@
             font-size: 1rem;
         }
     </style> 
-<script src="cliente.js" defer></script><script src="pagamento-pix.js" defer></script></head> 
+    <style>
+        #aviso-renovacao[hidden] { display: none; }
+        #aviso-renovacao { margin: 20px 0; padding: 18px; background: #fff6d8; border: 2px solid #b87900; border-radius: 12px; color: #342700; }
+        .aviso-renovacao-cabecalho { display: flex; align-items: center; gap: 12px; }
+        #aviso-renovacao h3 { margin: 0; font-size: 18px; line-height: 1.4; }
+        .aviso-renovacao-lanterna { flex: 0 0 38px; width: 38px; height: 46px; color: #a96600; }
+        .aviso-renovacao-luz { animation: luz-renovacao 3s ease-in-out infinite; transform-origin: center; }
+        @keyframes luz-renovacao { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+        #aviso-renovacao p { margin: 12px 0; font-size: 15px; line-height: 1.5; }
+        #aviso-renovacao-data { font-weight: bold; }
+        #aviso-renovacao-acesso { display: block; padding: 13px; margin-top: 16px; border-radius: 6px; background: #246b36; color: white; text-align: center; text-decoration: none; font-weight: bold; cursor: pointer; }
+        #aviso-renovacao-acesso:hover { background: #195028; }
+        #aviso-renovacao-acesso:focus-visible { outline: 3px solid #1545a0; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) { .aviso-renovacao-luz { animation: none; } }
+    </style>
+<script src="cliente.js" defer></script><script src="aviso-renovacao.js" defer></script><script src="pagamento-pix.js" defer></script></head> 
 <body> 
     <div class="cadastro-container">
         <div class="header-title"><h1>CADMIV</h1></div>
         <h2>Área do Cliente</h2><p id="cliente_status" role="status"></p><p><a id="acesso-cartoes" href="cartao.html" hidden>Visualizar Cartão / Imprimir Segunda Via</a> <button type="button" onclick="sair()">Sair</button></p>
+        <section id="aviso-renovacao" hidden aria-labelledby="aviso-renovacao-titulo">
+            <div class="aviso-renovacao-cabecalho">
+                <svg class="aviso-renovacao-lanterna" viewBox="0 0 40 48" aria-hidden="true" focusable="false">
+                    <path d="M13 10V8a7 7 0 0 1 14 0v2M8 12h24M10 15h20l3 25H7zM8 44h24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path class="aviso-renovacao-luz" d="M15 19h10l2 17H13z" fill="#f5b700"/>
+                    <path d="M20 23v6m0 4v1" stroke="#523500" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                <h3 id="aviso-renovacao-titulo">Aviso: Lembrete de Renovação do Cartão Digital</h3>
+            </div>
+            <div role="status" aria-live="polite" aria-atomic="true">
+                <p id="aviso-renovacao-data"></p>
+                <p id="aviso-renovacao-prazo"></p>
+            </div>
+            <p>Acesse a Renovação para conferir o Valor do Plano e as opções Disponíveis. O Cadastro será Preservado.</p>
+            <a id="aviso-renovacao-acesso" href="login.html?renovar=1">Acessar Renovação</a>
+        </section>
         <p id="aviso-cartoes" hidden>O Cartão Digital será Liberado após a Confirmação do Pagamento e a Ativação do Cadastro.</p>
         <section id="adesao-pix" hidden aria-labelledby="titulo-adesao-pix">
             <h3 id="titulo-adesao-pix">Pagamento da Adesão por Pix</h3>
@@ -93,12 +124,12 @@
                 <button id="adesao-pix-copiar" type="button">Copiar Código</button>
             </div>
         </section>
-        <p class="subtitulo"><h4>Se necessário, abra seu cadastro para alterar: Endereço, Contato, alguns dados do Veículo e Fotos.</h4></p> 
+        <p class="subtitulo"><h4>Se necessário, abra seu Cadastro para Alterar: Endereço, Contato, alguns dados do Veículo e Fotos.</h4></p> 
 
         <!-- FORMULÁRIO PRINCIPAL DE REGISTRO -->
         <form onsubmit="event.preventDefault(); salvarAlteracoes();"> 
             
-            <!-- Campo Nome Bloqueado (disabled) conforme solicitado -->
+            <!-- Campo Nome Bloqueado (disabled) Conforme Solicitado -->
             <label>Nome do Cliente (Não alterável):</label> 
             <input type="text" id="cliente_nome" value="" disabled> 
             
@@ -110,7 +141,7 @@
 
             <!-- INFORMATIVO E CARTÃO DE ALERTA FIXOS DENTRO DO FORMULÁRIO -->
             <div class="cadmiv-informativo-login">
-                <p><strong><h3>Botão de Alerta<br> de Furto ou Roubo do Veículo Registrado na CADMIV.</strong><p> Caro Cliente, em caso de Furto ou Roubo de seu Veículo, acione o Botão de Alerta, para facilitar a identificação do Veículo em Abordagens na via Publica.</p>
+                <p><strong><h3>Botão de Alerta<br> de Furto ou Roubo do Veículo Registrado na CADMIV.</strong><p> Caro Cliente, em caso de Furto ou Roubo de seu Veículo, acione o Botão de Alerta, para facilitar a Identificação do Veículo em Abordagens na via Pública.</p>
                 
                 <div id="card-alerta-emergencia" class="cadmiv-card-alerta">
                     <div class="cadmiv-header">

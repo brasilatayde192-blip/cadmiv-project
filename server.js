@@ -23,12 +23,12 @@ function normalizeChassi(value) {
 }
 function text(value, label, max = 200, required = true) {
   if (value == null && !required) return '';
-  if (typeof value !== 'string' || value.length > max || (required && !value.trim())) throw fail(400, `Confira o campo ${label}.`);
+  if (typeof value !== 'string' || value.length > max || (required && !value.trim())) throw fail(400, `Confira o Campo ${label}.`);
   return value.trim();
 }
 function phone(value) {
   const result = text(value, 'telefone', 30).replace(/[ ()+.-]/g, '');
-  if (!/^\d{10,13}$/.test(result)) throw fail(400, 'Telefone inválido. Use sempre o mesmo formato com DDD.');
+  if (!/^\d{10,13}$/.test(result)) throw fail(400, 'Telefone Inválido. Use sempre o mesmo formato com DDD.');
   return result;
 }
 function cpf(value) {
@@ -42,12 +42,12 @@ function cpf(value) {
   return result;
 }
 function adult(value, now = new Date()) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw fail(400, 'Informe a data de nascimento completa.');
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw fail(400, 'Informe a Data de Nascimento Completa.');
   const date = new Date(value + 'T12:00:00Z');
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value || +value.slice(0,4) < 1900) throw fail(400, 'Data de nascimento inválida.');
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value || +value.slice(0,4) < 1900) throw fail(400, 'Data de Nascimento Inválida.');
   const today = now.toISOString().slice(0, 10);
   const age = +today.slice(0,4) - +value.slice(0,4) - (today.slice(5) < value.slice(5) ? 1 : 0);
-  if (age < 18) throw fail(400, 'O titular deve ter pelo menos 18 anos.');
+  if (age < 18) throw fail(400, 'O Titular deve ter pelo menos 18 anos de Idade.');
   return value;
 }
 const privateKeys = ['cep','logradouro','numero','bairro','cidade','uf','contato_emergencia','telefone_emergencia','sangue','latex','medicamentos','medico','telefone_medico'];
@@ -68,15 +68,15 @@ function validateRegistration(b,{permitirTipoLegado=false}={}) {
   if (!/^\d{4}$/.test(d.ano) || +d.ano < 1900 || +d.ano > new Date().getUTCFullYear()+1) throw fail(400,'Ano de fabricação inválido.');
   if (!['novo','usado'].includes(b.estado_conservacao)) throw fail(400,'Selecione o estado de conservação.');
   d.estado_conservacao=b.estado_conservacao;
-  if (b.cadastro_anterior !== 'Não') throw fail(409,'Veículo com cadastro anterior: procure o antigo proprietário para que faça a  Transferência.');
+  if (b.cadastro_anterior !== 'Não') throw fail(409,'Veículo com Cadastro Anterior: procure o Antigo Proprietário para que faça a  Transferência Legal do Veículo.');
   if (!['1','2','3'].includes(b.combo)) throw fail(400,'Selecione um plano.');
   d.combo=b.combo; d.privado={};
   for (const key of privateKeys) d.privado[key]=text(b[key],key,300,requiredPrivate.includes(key));
-  if(b.autorizar_saude!==undefined&&!['sim','nao'].includes(b.autorizar_saude))throw fail(400,'Escolha Sim ou Não para a divulgação dos dados de saúde.');
+  if(b.autorizar_saude!==undefined&&!['sim','nao'].includes(b.autorizar_saude))throw fail(400,'Escolha: Sim ou Não para a Divulgação dos seus Dados de Saúde.');
   d.privado.autorizar_saude=b.autorizar_saude||'nao';
   d.dependentes=[];
   for(let i=1;i<Number(b.combo);i++) d.dependentes.push({nome:text(b['dep'+i+'_nome'],'nome do dependente'),parentesco:text(b['dep'+i+'_parentesco'],'parentesco',50)});
-  if(d.dependentes.length && b.responsabilidade !== true) throw fail(400,'Confirme a responsabilidade pelos dependentes.');
+  if(d.dependentes.length && b.responsabilidade !== true) throw fail(400,'Confirme a Responsabilidade pelos Dependentes.');
   d.responsabilidade=b.responsabilidade===true;
   return d;
 }
@@ -105,7 +105,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   app.use(express.json({limit:'32kb'}));
   const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
   app.use('/api',(req,res,next)=>{
-    if(req.method!=='GET'&&(req.get('X-CADMIV')!=='1'||!req.is('application/json')||(req.get('Origin')&&req.get('Origin')!==origin))) return res.status(403).json({erro:'Origem da solicitação não autorizada.'});
+    if(req.method!=='GET'&&(req.get('X-CADMIV')!=='1'||!req.is('application/json')||(req.get('Origin')&&req.get('Origin')!==origin))) return res.status(403).json({erro:'Origem da Solicitação não Autorizada.'});
     next();
   });
   app.use('/api',wrap(async(req,res,next)=>{
@@ -114,16 +114,16 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     const {rows}=await db.query(`INSERT INTO cadmiv_limites(chave,quantidade,expira) VALUES($1,1,now()+interval '10 minutes')
       ON CONFLICT(chave) DO UPDATE SET quantidade=CASE WHEN cadmiv_limites.expira<now() THEN 1 ELSE cadmiv_limites.quantidade+1 END,
       expira=CASE WHEN cadmiv_limites.expira<now() THEN now()+interval '10 minutes' ELSE cadmiv_limites.expira END RETURNING quantidade`,[key]);
-    if(rows[0].quantidade>(sensitive?20:150)){res.set('Retry-After','600');return res.status(429).json({erro:'Muitas Tentativas. Aguarde alguns minutos.'});} next();
+    if(rows[0].quantidade>(sensitive?20:150)){res.set('Retry-After','600');return res.status(429).json({erro:'Muitas Tentativas. Aguarde alguns Minutos.'});} next();
   }));
   function cookie(req){return (req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('cadmiv_session='))?.slice('cadmiv_session='.length)||'';}
   async function current(req){
     const token=cookie(req);if(!/^[a-f0-9]{64}$/.test(token))throw fail(401,'Entre na sua Conta.');
     const {rows}=await db.query('SELECT cliente_id FROM cadmiv_sessoes WHERE token_hash=$1 AND expira>now()',[digest(token)]);
-    if(!rows.length)throw fail(401,'Sessão expirada. Entre novamente.');return rows[0].cliente_id;
+    if(!rows.length)throw fail(401,'Sessão Expirada. Entre Novamente.');return rows[0].cliente_id;
   }
   async function session(c,id){const token=crypto.randomBytes(32).toString('hex');await c.query("INSERT INTO cadmiv_sessoes(token_hash,cliente_id,expira) VALUES($1,$2,now()+interval '8 hours')",[digest(token),id]);return token;}
-  async function situacao(id){const {rows}=await db.query('SELECT status,ativado_em,renovado_em FROM cadmiv_veiculos WHERE cliente_id=$1',[id]);if(!rows.length)throw fail(404,'Cadastro não localizado.');return {...rows[0],...vigencia(rows[0])};}
+  async function situacao(id){const {rows}=await db.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1',[id]);if(!rows.length)throw fail(404,'Cadastro não Localizado.');return {...rows[0],...vigencia(rows[0])};}
   app.get('/api/me/pix',wrap(async(req,res)=>{
     const id=await current(req);
     res.json(pix ? await pix.estado(id,{qr:req.query.qr==='1'}) : {disponivel:false});
@@ -135,16 +135,16 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   }));
   app.get('/pagamento-pix.js',(req,res)=>res.sendFile(path.join(__dirname,'pagamento-pix.js')));
   app.get('/api/me/renovacao',wrap(async(req,res)=>{const d=await situacao(await current(req));res.json({...d,pagamento_disponivel:false});}));
-  app.post('/api/me/renovacao',wrap(async(req,res)=>{await current(req);throw fail(409,'A renovação por PIX ainda não está disponível. Nenhuma cobrança foi gerada.');}));
+  app.post('/api/me/renovacao',wrap(async(req,res)=>{await current(req);throw fail(409,'A Renovação por PIX ainda não está Disponível. Nenhuma Cobrança foi Gerada.');}));
   function setCookie(res,token,maxAge=28800000){res.cookie('cadmiv_session',token,{httpOnly:true,secure:production,sameSite:'strict',maxAge,path:'/'});}
   app.get('/healthz',wrap(async(req,res)=>{await db.query('SELECT 1');res.json({status:'ok'});}));
   app.post('/api/chassi/verificar',wrap(async(req,res)=>{const {rows}=await db.query('SELECT 1 FROM cadmiv_veiculos WHERE chassi_normalizado=$1',[normalizeChassi(req.body.chassi)]);res.json({cadastrado:rows.length>0});}));
   app.post('/api/cadastros',wrap(async(req,res)=>{
-    if(req.body?.aceito_contato!==true||req.body?.versao_contato!=='2026-10-09')throw fail(400,'Li e aceito o aviso de contato em caso de Furto ou Roubo nos Termos de Uso antes de cadastrar.');
+    if(req.body?.aceito_contato!==true||req.body?.versao_contato!=='2026-10-09')throw fail(400,'Li e aceito o aviso de contato em caso de Furto ou Roubo nos Termos de Uso antes de Cadastrar.');
     const b=validateRegistration(req.body),fotos=req.body.fotos??[],imagens=[];
     b.privado.aceite_contato={aceito:true,versao:'2026-10-09',registrado_em:new Date().toISOString()};
     if(req.body.autorizar_saude!==undefined){b.privado.saude_escolha_em=new Date().toISOString();b.privado.saude_aviso_versao='2026-09-26';}
-    if(!Array.isArray(fotos)||fotos.length>Number(b.combo))throw fail(400,'Confira as fotos do plano escolhido.');
+    if(!Array.isArray(fotos)||fotos.length>Number(b.combo))throw fail(400,'Confira as Fotos do Plano Escolhido.');
     for(const foto of fotos){if(foto===null){imagens.push(null);continue;}try{imagens.push(await prepararFoto(foto));}catch(e){throw fail(400,e.message);}}
     const passwordHash=await hashPassword(b.senha),c=await db.connect();
     try{
@@ -159,33 +159,33 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }));
   app.post('/api/login/recuperar',wrap(async(req,res)=>{
-    if(!sendLoginEmail)throw fail(503,'A recuperação do login por e-mail ainda não está disponível. Tente novamente mais tarde.');
+    if(!sendLoginEmail)throw fail(503,'A Recuperação do login por e-mail ainda não está Disponível. Tente novamente mais tarde.');
     const email=text(req.body?.email,'e-mail',254).toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Informe um e-mail válido.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Informe um e-mail Válido.');
     const key=digest('recuperacao-login:'+email);
     const {rows:limit}=await db.query(`INSERT INTO cadmiv_limites(chave,quantidade,expira) VALUES($1,1,now()+interval '10 minutes')
       ON CONFLICT(chave) DO UPDATE SET quantidade=CASE WHEN cadmiv_limites.expira<now() THEN 1 ELSE cadmiv_limites.quantidade+1 END,
       expira=CASE WHEN cadmiv_limites.expira<now() THEN now()+interval '10 minutes' ELSE cadmiv_limites.expira END RETURNING quantidade`,[key]);
-    res.status(202).json({mensagem:'Se esse e-mail estiver cadastrado, enviaremos o telefone usado como login. Confira sua caixa de entrada e a pasta de spam. Se já solicitou, aguarde antes de tentar novamente.'});
+    res.status(202).json({mensagem:'Se esse e-mail estiver Cadastrado, enviaremos o Telefone usado como login. Confira sua caixa de entrada e a pasta de spam. Se já solicitou, aguarde antes de tentar novamente.'});
     if(limit[0].quantidade>3)return;
     const task=(async()=>{
       const {rows}=await db.query('SELECT telefone FROM cadmiv_clientes WHERE lower(email)=$1 ORDER BY telefone',[email]);
       if(!rows.length)return;
       await sendLoginEmail({to:email,telefones:rows.map(row=>row.telefone),url:new URL('/login.html',origin).href});
-    })().catch(()=>console.error('[RECUPERACAO_LOGIN] Falha ao consultar ou enviar lembrete.'));
+    })().catch(()=>console.error('[RECUPERACAO_LOGIN] Falha ao Consultar ou enviar Lembrete.'));
     resetTasks.add(task);task.finally(()=>resetTasks.delete(task));
   }));
   app.post('/api/senha/solicitar',wrap(async(req,res)=>{
-    if(!sendResetEmail)throw fail(503,'A recuperação por e-mail ainda não está disponível. Tente novamente mais tarde.');
+    if(!sendResetEmail)throw fail(503,'A Recuperação por e-mail ainda não está Disponível. Tente novamente mais tarde.');
     const telefone=phone(req.body.telefone),email=text(req.body.email,'e-mail',254).toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Informe um e-mail válido.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Informe um e-mail Válido.');
     const key=digest('recuperacao:'+telefone);
     const {rows:limit}=await db.query(`INSERT INTO cadmiv_limites(chave,quantidade,expira) VALUES($1,1,now()+interval '10 minutes')
       ON CONFLICT(chave) DO UPDATE SET quantidade=CASE WHEN cadmiv_limites.expira<now() THEN 1 ELSE cadmiv_limites.quantidade+1 END,
       expira=CASE WHEN cadmiv_limites.expira<now() THEN now()+interval '10 minutes' ELSE cadmiv_limites.expira END RETURNING quantidade`,[key]);
-    res.status(202).json({mensagem:'Se o telefone e o e-mail corresponderem ao cadastro, enviaremos um link. Confira também a pasta de spam. O link vale por 30 minutos.'});
+    res.status(202).json({mensagem:'Se o Telefone e o e-mail corresponderem ao Cadastro, enviaremos um link. Confira também a pasta de spam. O link vale por 30 minutos.'});
     if(limit[0].quantidade>3)return;
-    // O envio ocorre após a resposta, sem revelar a existência da conta pelo tempo do provedor.
+    // O envio ocorre após a Resposta, sem revelar a existência da Conta pelo tempo do provedor.
     let etapaRecuperacao='banco';
     const task=(async()=>{
       const token=crypto.randomBytes(32).toString('hex'),tokenHash=digest(token),c=await db.connect();let recipient;
@@ -218,7 +218,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   app.post('/api/senha/redefinir',wrap(async(req,res)=>{
     const token=req.body.token,senha=req.body.senha;
     if(typeof token!=='string'||! /^[a-f0-9]{64}$/.test(token))throw fail(400,'Link inválido ou expirado. Solicite outro link.');
-    if(typeof senha!=='string'||senha.length<12||senha.length>128)throw fail(400,'Use uma senha de 12 a 128 caracteres.');
+    if(typeof senha!=='string'||senha.length<12||senha.length>128)throw fail(400,'Use uma Senha de 12 a 128 caracteres.');
     const passwordHash=await hashPassword(senha),c=await db.connect();
     try{
       await c.query('BEGIN');
@@ -231,7 +231,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       await c.query('UPDATE cadmiv_clientes SET senha_hash=$1 WHERE id=$2',[passwordHash,id]);
       await c.query('DELETE FROM cadmiv_recuperacoes WHERE cliente_id=$1',[id]);
       await c.query('DELETE FROM cadmiv_sessoes WHERE cliente_id=$1',[id]);
-      await c.query('COMMIT');setCookie(res,'',0);res.json({mensagem:'Senha alterada. Entre com seu telefone e a nova senha.'});
+      await c.query('COMMIT');setCookie(res,'',0);res.json({mensagem:'Senha Alterada. Entre com seu Telefone e a Nova Senha.'});
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }));
   app.post('/api/login',wrap(async(req,res)=>{
@@ -257,7 +257,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   app.post('/api/me/foto',wrap(async(req,res)=>{
     const id=await current(req),posicao=req.body.posicao;
     const {rows}=await db.query('SELECT dependentes FROM cadmiv_clientes WHERE id=$1',[id]);
-    if(!Number.isInteger(posicao)||posicao<0||posicao>2||posicao>rows[0].dependentes.length)throw fail(400,'Cartão inválido para este cadastro.');
+    if(!Number.isInteger(posicao)||posicao<0||posicao>2||posicao>rows[0].dependentes.length)throw fail(400,'Cartão inválido para este Cadastro.');
     if(req.body.foto===null){await db.query('DELETE FROM cadmiv_fotos WHERE cliente_id=$1 AND posicao=$2',[id,posicao]);return res.json({ok:true});}
     let imagem;try{imagem=await prepararFoto(req.body.foto);}catch(e){throw fail(400,e.message);}
     await db.query('INSERT INTO cadmiv_fotos(cliente_id,posicao,imagem) VALUES($1,$2,$3) ON CONFLICT(cliente_id,posicao) DO UPDATE SET imagem=EXCLUDED.imagem',[id,posicao,imagem]);
@@ -266,14 +266,14 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   app.get('/api/me/qr',wrap(async(req,res)=>{
     const id=await current(req),s=await situacao(id);
     if(s.vencido)throw fail(403,'Cartão vencido. Renove antes de imprimir.');
-    if(!s.cartao_disponivel)throw fail(403,'Cartão Indisponível. A Liberação exige cadastro Ativo após Confirmação do Pagamento.');
+    if(!s.cartao_disponivel)throw fail(403,'Cartão Indisponível. A Liberação exige Cadastro Ativo após Confirmação do Pagamento.');
     const {rows}=await db.query('SELECT codigo FROM cadmiv_veiculos WHERE cliente_id=$1',[id]);
     if(!rows.length)throw fail(404,'Veículo não localizado.');
     const url=new URL('/fiscalizacao.html',origin);url.hash='codigo='+rows[0].codigo;
     res.type('image/svg+xml').send(await QRCode.toString(url.href,{type:'svg',margin:4,errorCorrectionLevel:'M'}));
   }));
   app.get('/api/me',wrap(async(req,res)=>{
-    const id=await current(req);const {rows}=await db.query(`SELECT c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.tipo_identificacao,v.ativado_em,v.renovado_em,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);res.json({...rows[0],...vigencia(rows[0])});
+    const id=await current(req);const {rows}=await db.query(`SELECT c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.tipo_identificacao,v.ativado_em,v.renovado_em,v.validade_ate,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);const agora=new Date();res.json({...rows[0],...vigencia(rows[0],agora),agora_servidor:agora.toISOString()});
   }));
   app.patch('/api/me',wrap(async(req,res)=>{
     const id=await current(req),body=req.body;
@@ -282,7 +282,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     const c=await db.connect();try{
       await c.query('BEGIN');const {rows}=await c.query('SELECT c.*,v.chassi,v.tipo_identificacao,v.marca,v.modelo,v.cor,v.nota_fiscal,v.origem_sem_nota,v.ano,v.estado_conservacao,v.combo FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1 FOR UPDATE OF c,v',[id]);
       if(!rows.length)throw fail(401,'Entre novamente na sua conta.');const old=rows[0];
-      if(!await verifyPassword(body.senha_atual,old.senha_hash))throw fail(401,'Confirme sua senha atual para salvar.');
+      if(!await verifyPassword(body.senha_atual,old.senha_hash))throw fail(401,'Confirme sua Senha Atual para Salvar.');
       const base={...old.privado,nome:old.nome,cpf:old.cpf,telefone:old.telefone,email:old.email,nascimento:String(old.nascimento instanceof Date?old.nascimento.toISOString():old.nascimento).slice(0,10),marca:old.marca,modelo:old.modelo,cor:old.cor,nota_fiscal:old.nota_fiscal,origem_sem_nota:old.origem_sem_nota,ano:String(old.ano),estado_conservacao:old.estado_conservacao,combo:String(old.combo),responsabilidade:old.responsabilidade};
       old.dependentes.forEach((d,i)=>{base['dep'+(i+1)+'_nome']=d.nome;base['dep'+(i+1)+'_parentesco']=d.parentesco;});
       const d=validateRegistration({...base,...body,senha:body.senha_atual,chassi:old.chassi,tipo_identificacao:old.tipo_identificacao,cadastro_anterior:'Não'},{permitirTipoLegado:true});
@@ -319,7 +319,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       await c.query('BEGIN');
       const vehicle=await c.query('SELECT status,ativado_em,renovado_em FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
       const v=vehicle.rows[0];
-      if(!v||!['ATIVO','ROUBO','ADORMECIDO'].includes(v.status))throw fail(409,'O cadastro não está ativo para acionar o Alerta de Furto ou Roubo.');
+      if(!v||!['ATIVO','ROUBO','ADORMECIDO'].includes(v.status))throw fail(409,'O Cadastro não está Ativo para Acionar o Alerta de Furto ou Roubo.');
       if(vigencia(v).vencido)throw fail(409,'Seu Cartão Digital está Vencido. Acesse Fazer Renovação do Cartão Digital na página de Acesso.');
       await c.query("UPDATE cadmiv_veiculos SET status='ROUBO' WHERE cliente_id=$1",[id]);
       await c.query('COMMIT');res.json({status:'ROUBO'});
@@ -354,13 +354,13 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   }));
   app.get('/',(req,res)=>res.sendFile(path.join(__dirname,'index.html')));
   app.get('/validar',(req,res)=>res.redirect('/validar.html'));
-  for(const page of ['index.html','apresentacao.html','fiscalizacao.html','termos.html','termos.js','cadastro.html','login.html','alerta.html','cadastro.js','cadastro-edicao.js','cliente.js','recuperar-senha.html','redefinir-senha.html','senha.js','cartao.js','renovacao.js'])app.get('/'+page,(req,res)=>res.sendFile(path.join(__dirname,page)));
+  for(const page of ['index.html','apresentacao.html','fiscalizacao.html','termos.html','termos.js','cadastro.html','login.html','alerta.html','cadastro.js','cadastro-edicao.js','cliente.js','recuperar-senha.html','redefinir-senha.html','senha.js','cartao.js','renovacao.js','aviso-renovacao.js'])app.get('/'+page,(req,res)=>res.sendFile(path.join(__dirname,page)));
   for(const page of ['botao.html','cartao.html','validar.html'])app.get('/'+page,wrap(async(req,res)=>{try{const id=await current(req),s=await situacao(id);if(s.vencido&&!(page==='botao.html'&&s.status==='ROUBO'))return res.redirect('/login.html?renovar=1');if(page==='cartao.html'&&!s.cartao_disponivel)return res.redirect('/botao.html');}catch(e){if(e.status===401)return res.redirect('/login.html');throw e;}res.sendFile(path.join(__dirname,page));}));
   const acessoAdmin=require('./admin')(app,db,{wrap,production,verifyPassword,phone,text,login:adminLogin,senhaHash:adminSenhaHash,consultaHash:adminConsultaHash});
   async function admin(req){
     if(acessoAdmin.habilitado)return acessoAdmin.autenticar(req);
     if(!adminClienteId)throw fail(403,'Painel privado: administrador ainda não configurado.');
-    if(await current(req)!==adminClienteId)throw fail(403,'Acesso restrito ao administrador.');
+    if(await current(req)!==adminClienteId)throw fail(403,'Acesso Restrito ao Administrador.');
   }
   app.post('/api/admin/testar-email-renovacao',wrap(async(req,res)=>{
     await admin(req);
@@ -394,7 +394,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   app.get('/precos.js',(req,res)=>res.sendFile(path.join(__dirname,'precos.js')));
   app.use((req,res)=>res.status(404).json({erro:'Página não encontrada.'}));
   app.use((err,req,res,next)=>{
-    if(err.code==='23505')return res.status(409).json({erro:err.constraint==='cadmiv_veiculos_chassi_unique'?'Este identificador (chassi, número de série ou placa) já está cadastrado no CADMIV. Não é permitido criar outro cadastro para este veículo.':'Já existe cadastro com estes dados. Use o acesso de cliente cadastrado.'});
+    if(err.code==='23505')return res.status(409).json({erro:err.constraint==='cadmiv_veiculos_chassi_unique'?'Este identificador (chassi, número de série ou placa) já está cadastrado no CADMIV. Não é permitido criar outro Cadastro para este Veículo.':'Já existe Cadastro com estes Dados. Use o Acesso de Cliente Cadastrado.'});
     const status=err.status||503;
     if(status>=500){
       console.error('Falha na operação CADMIV:',err.code||'INTERNAL');
@@ -420,7 +420,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
         console.error('CADMIV Pix diagnóstico:',tipo,'Local='+locais.join(','));
       }
     }
-    res.status(status).json({erro:status>=500?(req.path==='/api/admin/testar-email-renovacao'?'Não foi possível confirmar o envio do teste. Confira sua caixa de entrada antes de repetir. O diagnóstico foi registrado nos Logs do Render.':'Serviço temporariamente indisponível. Tente novamente.'):status===413?'Formulário muito grande.':err.type==='entity.parse.failed'?'JSON inválido.':err.message});
+    res.status(status).json({erro:status>=500?(req.path==='/api/admin/testar-email-renovacao'?'Não foi possível confirmar o envio do teste. Confira sua caixa de entrada antes de repetir. O diagnóstico foi registrado nos Logs do Render.':'Serviço temporariamente indisponível. Tente novamente.'):status===413?'Formulário muito Grande.':err.type==='entity.parse.failed'?'JSON inválido.':err.message});
   });return app;
 }
 async function start(){
