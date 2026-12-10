@@ -118,7 +118,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   }));
   function cookie(req){return (req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('cadmiv_session='))?.slice('cadmiv_session='.length)||'';}
   async function current(req){
-    const token=cookie(req);if(!/^[a-f0-9]{64}$/.test(token))throw fail(401,'Entre na sua conta.');
+    const token=cookie(req);if(!/^[a-f0-9]{64}$/.test(token))throw fail(401,'Entre na sua Conta.');
     const {rows}=await db.query('SELECT cliente_id FROM cadmiv_sessoes WHERE token_hash=$1 AND expira>now()',[digest(token)]);
     if(!rows.length)throw fail(401,'Sessão expirada. Entre novamente.');return rows[0].cliente_id;
   }
