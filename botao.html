@@ -4,6 +4,9 @@
     <meta charset="UTF-8"> 
     <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
     <title>CADMIV - Registro e Segurança</title> 
+    <link rel="manifest" href="cadmiv.webmanifest">
+    <link rel="apple-touch-icon" href="cadmiv-icone-192.png">
+    <meta name="theme-color" content="#246b36">
     <style> 
         body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; text-align: center; color: #2c3e50; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; } 
         .cadastro-container { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 460px; text-align: left; box-sizing: border-box; margin: 20px auto; } 
@@ -90,12 +93,27 @@
         #aviso-renovacao-acesso:hover { background: #195028; }
         #aviso-renovacao-acesso:focus-visible { outline: 3px solid #1545a0; outline-offset: 3px; }
         @media (prefers-reduced-motion: reduce) { .aviso-renovacao-luz { animation: none; } }
+        #notificacoes-renovacao { margin: 20px 0; padding: 16px; background: #edf5ef; border: 1px solid #80a98a; border-radius: 10px; }
+        #notificacoes-renovacao h3 { margin: 0; font-size: 17px; }
+        #notificacoes-renovacao p { font-size: 14px; line-height: 1.5; }
+        #notificacoes-renovacao fieldset { margin: 18px 0; padding: 12px; border: 1px solid #80a98a; border-radius: 7px; min-width: 0; }
+        #notificacoes-renovacao legend { padding: 0 5px; font-weight: bold; }
+        #notificacoes-renovacao .notificacao-escolha { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0; font-size: 14px; line-height: 1.5; font-weight: normal; cursor: pointer; }
+        #notificacoes-renovacao .notificacao-escolha input { appearance: none; flex: 0 0 22px; width: 22px; height: 22px; margin: 0; padding: 0; border: 2px solid #476b50; border-radius: 3px; background: white; cursor: pointer; }
+        #notificacoes-renovacao .notificacao-escolha input:checked { background: #246b36; border-color: #246b36; }
+        #notificacoes-renovacao .notificacao-escolha input:checked::after { content: '✓'; display: block; color: white; font: bold 17px/18px Arial,sans-serif; text-align: center; }
+        #notificacoes-renovacao .notificacao-escolha input:focus-visible { outline: 3px solid #1545a0; outline-offset: 3px; }
+        #notificacoes-renovacao .notificacao-escolha input:disabled { cursor: not-allowed; opacity: .6; }
+        #notificacoes-renovacao button { display: block; width: 100%; margin: 10px 0 0; padding: 11px; background: #246b36; color: white; border: 1px solid #246b36; border-radius: 6px; font: inherit; cursor: pointer; }
+        #notificacoes-renovacao button:disabled { opacity: .6; cursor: not-allowed; }
+        #notificacoes-renovacao button[hidden] { display: none; }
+        #notificacoes-desativar { background: white !important; color: #234b30 !important; }
     </style>
-<script src="cliente.js" defer></script><script src="aviso-renovacao.js" defer></script><script src="pagamento-pix.js" defer></script></head> 
+<script src="cliente.js" defer></script><script src="aviso-renovacao.js" defer></script><script src="notificacoes.js" defer></script><script src="pagamento-pix.js" defer></script></head> 
 <body> 
     <div class="cadastro-container">
         <div class="header-title"><h1>CADMIV</h1></div>
-        <h2>Área do Cliente</h2><p id="cliente_status" role="status"></p><p><a id="acesso-cartoes" href="cartao.html" hidden>Visualizar Cartão / Imprimir Segunda Via</a> <button type="button" onclick="sair()">Sair</button></p>
+        <h2>Área exclusiva do Cliente</h2><p id="cliente_status" role="status"></p><p><a id="acesso-cartoes" href="cartao.html" hidden>Visualizar Cartão / Imprimir Segunda Via</a> <button type="button" onclick="sair()">Sair</button></p>
         <section id="aviso-renovacao" hidden aria-labelledby="aviso-renovacao-titulo">
             <div class="aviso-renovacao-cabecalho">
                 <svg class="aviso-renovacao-lanterna" viewBox="0 0 40 48" aria-hidden="true" focusable="false">
@@ -112,6 +130,21 @@
             <p>Acesse a Renovação para conferir o Valor do Plano e as opções Disponíveis. O Cadastro será Preservado.</p>
             <a id="aviso-renovacao-acesso" href="login.html?renovar=1">Acessar Renovação</a>
         </section>
+        <section id="notificacoes-renovacao" aria-labelledby="notificacoes-titulo">
+            <h2 id="notificacoes-titulo">Notificação de Renovação<br>do<br>Cartão Digital Cadmiv</h2>
+            <p>A CADMIV enviará ao seu Celular um Lembrete quando faltarem até 30 dias para o vencimento do Cartão Digital Cadmiv.</p>
+            <p>Para receber o aviso, mantenha o Celular conectado à internet e adicione o ícone da CADMIV à Tela de Início do Telefone.</p>
+            <fieldset>
+                <legend>Escolha uma opção:</legend>
+                <label class="notificacao-escolha" for="notificacao-autorizar"><input id="notificacao-autorizar" type="radio" name="notificacao-escolha" value="sim" disabled><span>Autorizo receber o aviso de vencimento do Cartão Digital CADMIV.</span></label>
+                <label class="notificacao-escolha" for="notificacao-recusar"><input id="notificacao-recusar" type="radio" name="notificacao-escolha" value="nao" disabled><span>Não desejo receber o aviso de vencimento do Cartão Digital CADMIV.</span></label>
+            </fieldset>
+            <p id="notificacoes-situacao" role="status" aria-live="polite">Conferindo disponibilidade...</p>
+            <button id="notificacoes-ativar" type="button" hidden>Ativar Notificação</button>
+            <button id="notificacoes-testar" type="button" hidden>Preparar Teste da Notificação</button>
+            <button id="notificacoes-desativar" type="button" hidden>Desativar Notificação</button>
+            <p><strong>Observação:</strong> Para Ativar o Alerta de Furto ou Roubo, o Cartão Digital precisa estar Ativo e dentro da Validade.</p>
+        </section>
         <p id="aviso-cartoes" hidden>O Cartão Digital será Liberado após a Confirmação do Pagamento e a Ativação do Cadastro.</p>
         <section id="adesao-pix" hidden aria-labelledby="titulo-adesao-pix">
             <h3 id="titulo-adesao-pix">Pagamento da Adesão por Pix</h3>
@@ -124,7 +157,7 @@
                 <button id="adesao-pix-copiar" type="button">Copiar Código</button>
             </div>
         </section>
-        <p class="subtitulo"><h4>Se necessário, abra seu Cadastro para Alterar: Endereço, Contato, alguns dados do Veículo e Fotos.</h4></p> 
+        <p class="subtitulo"><h4>Se necessário, abra seu Cadastro para Alterar: Endereço, Contato, alguns Dados do Veículo e Fotos.</h4></p> 
 
         <!-- FORMULÁRIO PRINCIPAL DE REGISTRO -->
         <form onsubmit="event.preventDefault(); salvarAlteracoes();"> 

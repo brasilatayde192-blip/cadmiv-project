@@ -57,6 +57,30 @@ CREATE TABLE IF NOT EXISTS cadmiv_lembretes (
  enviado_em timestamptz
 );
 
+-- Notificações autorizadas por aparelho. Excluir o cadastro remove assinaturas e fila.
+CREATE TABLE IF NOT EXISTS cadmiv_push_assinaturas (
+ id text PRIMARY KEY,
+ cliente_id uuid NOT NULL REFERENCES cadmiv_clientes(id) ON DELETE CASCADE,
+ assinatura jsonb NOT NULL,
+ consentido_em timestamptz NOT NULL,
+ versao text NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cadmiv_push_assinaturas_cliente ON cadmiv_push_assinaturas(cliente_id);
+CREATE TABLE IF NOT EXISTS cadmiv_push_envios (
+ chave text PRIMARY KEY,
+ assinatura_id text NOT NULL REFERENCES cadmiv_push_assinaturas(id) ON DELETE CASCADE,
+ validade_ate timestamptz,
+ tipo text NOT NULL CHECK(tipo IN ('aviso','vencido','teste')),
+ estado text NOT NULL DEFAULT 'PENDENTE' CHECK(estado IN ('PENDENTE','ENVIANDO','ENVIADO','INCERTO','CANCELADO')),
+ criado_em timestamptz NOT NULL,
+ tentar_em timestamptz NOT NULL,
+ enviado_em timestamptz,
+ tentativas integer NOT NULL DEFAULT 0 CHECK(tentativas>=0),
+ CHECK(tipo='teste' OR validade_ate IS NOT NULL),
+ UNIQUE(assinatura_id,validade_ate,tipo)
+);
+CREATE INDEX IF NOT EXISTS cadmiv_push_envios_pendentes ON cadmiv_push_envios(estado,tentar_em);
+
 -- Administração independente de cadastros de clientes.
 CREATE TABLE IF NOT EXISTS cadmiv_admin_sessoes (token_hash text PRIMARY KEY,versao text NOT NULL,expira timestamptz NOT NULL);
 CREATE INDEX IF NOT EXISTS cadmiv_admin_sessoes_expira ON cadmiv_admin_sessoes(expira);

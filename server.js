@@ -6,6 +6,7 @@ const {vigencia}=require('./vigencia');
 const QRCode = require('qrcode');
 const { createResetMailer,createRenewalMailer,createLoginMailer } = require('./email');
 const {iniciarLembretes}=require('./lembretes');
+const {instalarPush}=require('./push-renovacao');
 const { prepararFoto } = require('./fotos');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -95,7 +96,7 @@ async function migrate(db) {
   try { await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(72410831)'); await c.query(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8')); await c.query(fs.readFileSync(path.join(__dirname,'financeiro.sql'),'utf8')); await c.query('COMMIT'); }
   catch(e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
 }
-function createApp(db,{production=false,origin='http://localhost:10000',sendResetEmail=null,sendLoginEmail=null,sendRenewalEmail=null,mailFrom=process.env.MAIL_FROM||'',adminClienteId=process.env.CADMIV_ADMIN_CLIENTE_ID||'',adminLogin=process.env.CADMIV_ADMIN_LOGIN||'',adminSenhaHash=process.env.CADMIV_ADMIN_SENHA_HASH||'',adminConsultaHash=process.env.CADMIV_ADMIN_CONSULTA_HASH||'',pix=null}={}) {
+function createApp(db,{production=false,origin='http://localhost:10000',sendResetEmail=null,sendLoginEmail=null,sendRenewalEmail=null,mailFrom=process.env.MAIL_FROM||'',adminClienteId=process.env.CADMIV_ADMIN_CLIENTE_ID||'',adminLogin=process.env.CADMIV_ADMIN_LOGIN||'',adminSenhaHash=process.env.CADMIV_ADMIN_SENHA_HASH||'',adminConsultaHash=process.env.CADMIV_ADMIN_CONSULTA_HASH||'',pix=null,pushEnv=process.env,sendPush=null}={}) {
   const resetTasks=new Set();
   const app=express(); app.locals.resetTasks=resetTasks; app.disable('x-powered-by'); if(production) app.set('trust proxy',1);
   app.use((req,res,next)=>{res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});next();});
@@ -123,6 +124,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     if(!rows.length)throw fail(401,'Sessão Expirada. Entre Novamente.');return rows[0].cliente_id;
   }
   async function session(c,id){const token=crypto.randomBytes(32).toString('hex');await c.query("INSERT INTO cadmiv_sessoes(token_hash,cliente_id,expira) VALUES($1,$2,now()+interval '8 hours')",[digest(token),id]);return token;}
+  instalarPush(app,db,{wrap,current,origin,env:pushEnv,send:sendPush});
   async function situacao(id){const {rows}=await db.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1',[id]);if(!rows.length)throw fail(404,'Cadastro não Localizado.');return {...rows[0],...vigencia(rows[0])};}
   app.get('/api/me/pix',wrap(async(req,res)=>{
     const id=await current(req);
@@ -246,7 +248,12 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       const token=await session(c,rows[0].id);await c.query('COMMIT');setCookie(res,token);res.json({ok:true,renovar:vigencia(v.rows[0]).vencido,alerta_ativo:v.rows[0].status==='ROUBO'});
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }));
-  app.post('/api/logout',wrap(async(req,res)=>{await db.query('DELETE FROM cadmiv_sessoes WHERE token_hash=$1',[digest(cookie(req))]);setCookie(res,'',0);res.json({ok:true});}));
+  app.post('/api/logout',wrap(async(req,res)=>{
+    if(typeof req.body?.push_endpoint==='string'&&req.body.push_endpoint.length<=2048){
+      await db.query('DELETE FROM cadmiv_push_assinaturas WHERE id=$1 AND cliente_id IN (SELECT cliente_id FROM cadmiv_sessoes WHERE token_hash=$2)',[digest(req.body.push_endpoint),digest(cookie(req))]);
+    }
+    await db.query('DELETE FROM cadmiv_sessoes WHERE token_hash=$1',[digest(cookie(req))]);setCookie(res,'',0);res.json({ok:true});
+  }));
   app.get('/api/me/foto/:posicao',wrap(async(req,res)=>{
     const id=await current(req),posicao=Number(req.params.posicao);
     if(!/^[0-2]$/.test(req.params.posicao))throw fail(400,'Cartão inválido.');
@@ -354,7 +361,8 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   }));
   app.get('/',(req,res)=>res.sendFile(path.join(__dirname,'index.html')));
   app.get('/validar',(req,res)=>res.redirect('/validar.html'));
-  for(const page of ['index.html','apresentacao.html','fiscalizacao.html','termos.html','termos.js','cadastro.html','login.html','alerta.html','cadastro.js','cadastro-edicao.js','cliente.js','recuperar-senha.html','redefinir-senha.html','senha.js','cartao.js','renovacao.js','aviso-renovacao.js'])app.get('/'+page,(req,res)=>res.sendFile(path.join(__dirname,page)));
+  for(const page of ['index.html','apresentacao.html','fiscalizacao.html','termos.html','termos.js','cadastro.html','login.html','alerta.html','cadastro.js','cadastro-edicao.js','cliente.js','recuperar-senha.html','redefinir-senha.html','senha.js','cartao.js','renovacao.js','aviso-renovacao.js','notificacoes.js','cadmiv-push-sw.js','cadmiv-icone-192.png','cadmiv-icone-512.png'])app.get('/'+page,(req,res)=>res.sendFile(path.join(__dirname,page)));
+  app.get('/cadmiv.webmanifest',(req,res)=>res.type('application/manifest+json').sendFile(path.join(__dirname,'cadmiv.webmanifest')));
   for(const page of ['botao.html','cartao.html','validar.html'])app.get('/'+page,wrap(async(req,res)=>{try{const id=await current(req),s=await situacao(id);if(s.vencido&&!(page==='botao.html'&&s.status==='ROUBO'))return res.redirect('/login.html?renovar=1');if(page==='cartao.html'&&!s.cartao_disponivel)return res.redirect('/botao.html');}catch(e){if(e.status===401)return res.redirect('/login.html');throw e;}res.sendFile(path.join(__dirname,page));}));
   const acessoAdmin=require('./admin')(app,db,{wrap,production,verifyPassword,phone,text,login:adminLogin,senhaHash:adminSenhaHash,consultaHash:adminConsultaHash});
   async function admin(req){
