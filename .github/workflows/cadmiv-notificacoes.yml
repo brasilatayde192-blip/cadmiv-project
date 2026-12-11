@@ -1,0 +1,53 @@
+name: CADMIV - Notificacoes de renovacao
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cadmiv-notificacoes-renovacao
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    # Executores padrão são gratuitos em repositórios públicos. Nunca executar se ficar privado.
+    if: ${{ github.event.repository.private == false && vars.CADMIV_PUSH_ATIVAR == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Consultar lembretes sem acessar dados de clientes
+        env:
+          CADMIV_PUSH_JOB_TOKEN: ${{ secrets.CADMIV_PUSH_JOB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$CADMIV_PUSH_JOB_TOKEN" ]; then
+            echo "Configure o segredo CADMIV_PUSH_JOB_TOKEN antes de ativar."
+            exit 1
+          fi
+          # Sem checkout, instalação, artefatos, cache ou impressão da chave.
+          for tentativa in 1 2; do
+            arquivo_resposta=$(mktemp)
+            if codigo_http=$(curl --silent --show-error --max-time 180 \
+              --request POST \
+              --header "Authorization: Bearer $CADMIV_PUSH_JOB_TOKEN" \
+              --header 'Content-Type: application/json' \
+              --header 'X-CADMIV: 1' \
+              --data '{}' \
+              --output "$arquivo_resposta" --write-out '%{http_code}' \
+              'https://cadmiv-teste.onrender.com/api/interno/notificacoes-renovacao'); then
+              if [ "$codigo_http" = '200' ]; then
+                echo 'Verificação concluída. Aceite pelo serviço não confirma leitura no aparelho.'
+                exit 0
+              fi
+              echo "Verificação não concluída. HTTP=$codigo_http. Consulte os Logs do Render."
+              if [ "$codigo_http" = '401' ] || [ "$codigo_http" = '403' ]; then exit 1; fi
+            else
+              echo 'Não foi possível concluir a conexão. A fila evita repetir envios já registrados.'
+            fi
+            if [ "$tentativa" = '1' ]; then sleep 20; fi
+          done
+          exit 1
