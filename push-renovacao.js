@@ -12,14 +12,19 @@ function endpointValido(value){
  return u.href;
 }
 function assinaturaValida(value){
- if(!value||typeof value!=='object'||Array.isArray(value))throw fail(400,'Autorização de notificações inválida.');
+ if(!value||typeof value!=='object'||Array.isArray(value))throw fail(400,'Autorização de Notificações Inválida.');
  const endpoint=endpointValido(value.endpoint),keys=value.keys;
  if(!keys||!/^[-_A-Za-z0-9]{87}$/.test(keys.p256dh||'')||!/^[-_A-Za-z0-9]{22}$/.test(keys.auth||''))throw fail(400,'Chaves de notificação inválidas.');
  try{crypto.ECDH.convertKey(Buffer.from(keys.p256dh,'base64url'),'prime256v1');}catch{throw fail(400,'Chave de notificação inválida.');}
  return {endpoint,keys:{p256dh:keys.p256dh,auth:keys.auth}};
 }
 function configuracao(env,origin){
- if(env.CADMIV_PUSH_ENABLED!=='true')return null;
+ if(env.CADMIV_PUSH_ENABLED!=='true'){
+  const valor=env.CADMIV_PUSH_ENABLED;
+  const categoria=valor===undefined?'ATIVACAO_AUSENTE':valor===''?'ATIVACAO_VAZIA':typeof valor==='string'&&valor.trim()==='true'?'ATIVACAO_COM_ESPACOS_OU_QUEBRA':valor==='false'?'ATIVACAO_FALSE':'ATIVACAO_VALOR_DIFERENTE';
+  console.info('CADMIV push configuracao: '+categoria+'. Nenhum valor de chave foi registrado.');
+  return null;
+ }
  const publicKey=env.CADMIV_PUSH_PUBLIC_KEY||'',privateKey=env.CADMIV_PUSH_PRIVATE_KEY||'',token=env.CADMIV_PUSH_JOB_TOKEN||'';
  try{
   if(!/^[-_A-Za-z0-9]{87}$/.test(publicKey)||!/^[-_A-Za-z0-9]{43}$/.test(privateKey)||!/^\w{64,128}$/.test(token))throw Error();
@@ -41,9 +46,9 @@ function criarTransporte(config,carregar=()=>import('web-push')){
 }
 function payloadRenovacao(v,aviso){
  const data=new Date(aviso.valido_ate).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
- return {title:'CADMIV — Renovação do Cartão Digital',body:(aviso.tipo==='vencido'?'O Cartão Digital venceu em ':'O Cartão Digital vence em ')+data+'. Acesse a conta para consultar a renovação.',tag:'cadmiv-renovacao'};
+ return {title:'CADMIV — Renovação do Cartão Digital',body:(aviso.tipo==='vencido'?'O Cartão Digital venceu em ':'O Cartão Digital vence em ')+data+'. Acesse a Conta para Consultar a Renovação.',tag:'cadmiv-renovacao'};
 }
-const payloadTeste=()=>({title:'CADMIV — Teste de Notificação',body:'As notificações deste aparelho estão autorizadas. Este teste não altera cadastro, validade ou pagamento.',tag:'cadmiv-teste'});
+const payloadTeste=()=>({title:'CADMIV — Teste de notificação',body:'As notificações deste aparelho estão Autorizadas. Este teste não altera cadastro, validade ou pagamento.',tag:'cadmiv-teste'});
 async function prepararEnvios(db,agora){
  // Apenas assinaturas sem aviso registrado para o ciclo atual; lote limitado por execução.
  const {rows}=await db.query(`WITH candidatos AS (
@@ -145,7 +150,7 @@ function instalarPush(app,db,{wrap,current,origin,env=process.env,send:enviar}){
    console.error('CADMIV push diagnostico: CHAVE_DIVERGENTE. A chave recebida nao corresponde a CADMIV_PUSH_JOB_TOKEN do servico em execucao.');
    throw fail(401,'Acesso não autorizado.');
   }
-  if(executando)return res.status(409).json({erro:'Verificação já em Andamento.'});
+  if(executando)return res.status(409).json({erro:'Verificação já em andamento.'});
   executando=true;
   try{const resumo=await executarEnvios(db,{send});res.status(resumo.pendentes_conferencia?503:200).json(resumo);}
   finally{executando=false;}
