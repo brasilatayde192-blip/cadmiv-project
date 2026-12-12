@@ -26,7 +26,7 @@ function configuracao(env,origin){
   return null;
  }
  const publicKey=env.CADMIV_PUSH_PUBLIC_KEY||'',privateKey=env.CADMIV_PUSH_PRIVATE_KEY||'',token=env.CADMIV_PUSH_JOB_TOKEN||'';
- const problema=mensagem=>new Error('CADMIV push configuracao: '+mensagem);
+ const problema=mensagem=>new Error('Configure as notificacoes. CADMIV push configuracao: '+mensagem);
  if(!/^[-_A-Za-z0-9]{87}$/.test(publicKey))throw problema('CHAVE_PUBLICA_INVALIDA. Confira somente CADMIV_PUSH_PUBLIC_KEY: deve ter 87 caracteres, sem espacos ou quebras de linha.');
  if(!/^[-_A-Za-z0-9]{43}$/.test(privateKey))throw problema('CHAVE_PRIVADA_INVALIDA. Confira somente CADMIV_PUSH_PRIVATE_KEY: deve ter 43 caracteres, sem espacos ou quebras de linha.');
  if(!/^\w{64,128}$/.test(token))throw problema('TOKEN_INVALIDO. Confira somente CADMIV_PUSH_JOB_TOKEN: use o valor original completo, sem espacos ou quebras de linha.');
