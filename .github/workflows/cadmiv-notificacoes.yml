@@ -13,7 +13,6 @@ concurrency:
 
 jobs:
   verificar:
-    # Executores padrão são gratuitos em repositórios públicos. Nunca executar se ficar privado.
     if: ${{ github.event.repository.private == false && vars.CADMIV_PUSH_ATIVAR == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -25,28 +24,56 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$CADMIV_PUSH_JOB_TOKEN" ]; then
-            echo "Configure o segredo CADMIV_PUSH_JOB_TOKEN antes de ativar."
+            echo 'DIAGNOSTICO: segredo CADMIV_PUSH_JOB_TOKEN ausente.'
             exit 1
           fi
-          # Sem checkout, instalação, artefatos, cache ou impressão da chave.
+          if [[ "$CADMIV_PUSH_JOB_TOKEN" =~ [[:space:]] ]]; then
+            echo 'DIAGNOSTICO: o segredo contem espaco ou quebra de linha. Copie somente o valor da chave.'
+            exit 1
+          fi
+          pasta_resposta=$(mktemp -d)
+          trap 'rm -rf -- "$pasta_resposta"' EXIT
           for tentativa in 1 2; do
-            arquivo_resposta=$(mktemp)
             if codigo_http=$(curl --silent --show-error --max-time 180 \
               --request POST \
               --header "Authorization: Bearer $CADMIV_PUSH_JOB_TOKEN" \
               --header 'Content-Type: application/json' \
               --header 'X-CADMIV: 1' \
               --data '{}' \
-              --output "$arquivo_resposta" --write-out '%{http_code}' \
+              --dump-header "$pasta_resposta/cabecalhos" \
+              --output "$pasta_resposta/corpo" --write-out '%{http_code}' \
               'https://cadmiv-teste.onrender.com/api/interno/notificacoes-renovacao'); then
               if [ "$codigo_http" = '200' ]; then
-                echo 'Verificação concluída. Aceite pelo serviço não confirma leitura no aparelho.'
+                echo 'Verificacao concluida. Aceite pelo servico nao confirma leitura no aparelho.'
                 exit 0
               fi
-              echo "Verificação não concluída. HTTP=$codigo_http. Consulte os Logs do Render."
+              echo "Verificacao nao concluida. HTTP=$codigo_http."
+              # Somente categorias fixas: nunca imprimir corpo, cabecalhos ou chave.
+              python3 - "$pasta_resposta/corpo" "$pasta_resposta/cabecalhos" <<'PY'
+          import json, pathlib, sys
+          corpo = pathlib.Path(sys.argv[1]).read_text(errors='replace')
+          cabecalhos = pathlib.Path(sys.argv[2]).read_text(errors='replace').lower()
+          try:
+              dados = json.loads(corpo)
+          except ValueError:
+              dados = None
+          erro = dados.get('erro') if isinstance(dados, dict) else None
+          if erro == 'Origem da Solicitação não Autorizada.':
+              print('DIAGNOSTICO: protecao de origem do aplicativo recusou a solicitacao.')
+          elif erro == 'Acesso não autorizado.':
+              print('DIAGNOSTICO: aplicativo recusou a autenticacao; conferir chave e ativacao no Render.')
+          elif 'cf-mitigated: challenge' in cabecalhos:
+              print('DIAGNOSTICO: protecao Cloudflare exigiu verificacao antes do aplicativo.')
+          elif 'text/html' in cabecalhos or '<html' in corpo.lower() or '<!doctype html' in corpo.lower():
+              print('DIAGNOSTICO: recebida pagina HTML em vez da resposta JSON esperada; origem da recusa ainda nao confirmada.')
+          elif dados is not None:
+              print('DIAGNOSTICO: resposta JSON sem mensagem reconhecida; origem da recusa ainda nao confirmada.')
+          else:
+              print('DIAGNOSTICO: resposta nao reconhecida; origem da recusa ainda nao confirmada.')
+          PY
               if [ "$codigo_http" = '401' ] || [ "$codigo_http" = '403' ]; then exit 1; fi
             else
-              echo 'Não foi possível concluir a conexão. A fila evita repetir envios já registrados.'
+              echo 'DIAGNOSTICO: falha de conexao. A fila evita repetir envios ja registrados.'
             fi
             if [ "$tentativa" = '1' ]; then sleep 20; fi
           done
