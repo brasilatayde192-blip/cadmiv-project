@@ -43,7 +43,7 @@ function payloadRenovacao(v,aviso){
  const data=new Date(aviso.valido_ate).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
  return {title:'CADMIV — Renovação do Cartão Digital',body:(aviso.tipo==='vencido'?'O Cartão Digital venceu em ':'O Cartão Digital vence em ')+data+'. Acesse a conta para consultar a renovação.',tag:'cadmiv-renovacao'};
 }
-const payloadTeste=()=>({title:'CADMIV — Teste de notificação',body:'As notificações deste aparelho estão autorizadas. Este teste não altera cadastro, validade ou pagamento.',tag:'cadmiv-teste'});
+const payloadTeste=()=>({title:'CADMIV — Teste de Notificação',body:'As notificações deste aparelho estão autorizadas. Este teste não altera cadastro, validade ou pagamento.',tag:'cadmiv-teste'});
 async function prepararEnvios(db,agora){
  // Apenas assinaturas sem aviso registrado para o ciclo atual; lote limitado por execução.
  const {rows}=await db.query(`WITH candidatos AS (
@@ -137,8 +137,15 @@ function instalarPush(app,db,{wrap,current,origin,env=process.env,send:enviar}){
  }));
  app.post('/api/interno/notificacoes-renovacao',wrap(async(req,res)=>{
   const informado=req.get('Authorization')||'';
-  if(!config||!crypto.timingSafeEqual(Buffer.from(digest(informado)),Buffer.from(digest('Bearer '+config.token))))throw fail(401,'Acesso não autorizado.');
-  if(executando)return res.status(409).json({erro:'Verificação já em andamento.'});
+  if(!config){
+   console.error('CADMIV push diagnostico: NOTIFICACOES_DESATIVADAS. Confira CADMIV_PUSH_ENABLED no servico em execucao.');
+   throw fail(401,'Acesso não autorizado.');
+  }
+  if(!crypto.timingSafeEqual(Buffer.from(digest(informado)),Buffer.from(digest('Bearer '+config.token)))){
+   console.error('CADMIV push diagnostico: CHAVE_DIVERGENTE. A chave recebida nao corresponde a CADMIV_PUSH_JOB_TOKEN do servico em execucao.');
+   throw fail(401,'Acesso não autorizado.');
+  }
+  if(executando)return res.status(409).json({erro:'Verificação já em Andamento.'});
   executando=true;
   try{const resumo=await executarEnvios(db,{send});res.status(resumo.pendentes_conferencia?503:200).json(resumo);}
   finally{executando=false;}
