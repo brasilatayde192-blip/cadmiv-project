@@ -12,7 +12,7 @@ function endpointValido(value){
  return u.href;
 }
 function assinaturaValida(value){
- if(!value||typeof value!=='object'||Array.isArray(value))throw fail(400,'Autorização de Notificações Inválida.');
+ if(!value||typeof value!=='object'||Array.isArray(value))throw fail(400,'Autorização de notificações inválida.');
  const endpoint=endpointValido(value.endpoint),keys=value.keys;
  if(!keys||!/^[-_A-Za-z0-9]{87}$/.test(keys.p256dh||'')||!/^[-_A-Za-z0-9]{22}$/.test(keys.auth||''))throw fail(400,'Chaves de notificação inválidas.');
  try{crypto.ECDH.convertKey(Buffer.from(keys.p256dh,'base64url'),'prime256v1');}catch{throw fail(400,'Chave de notificação inválida.');}
@@ -26,12 +26,16 @@ function configuracao(env,origin){
   return null;
  }
  const publicKey=env.CADMIV_PUSH_PUBLIC_KEY||'',privateKey=env.CADMIV_PUSH_PRIVATE_KEY||'',token=env.CADMIV_PUSH_JOB_TOKEN||'';
- try{
-  if(!/^[-_A-Za-z0-9]{87}$/.test(publicKey)||!/^[-_A-Za-z0-9]{43}$/.test(privateKey)||!/^\w{64,128}$/.test(token))throw Error();
-  const par=crypto.createECDH('prime256v1');par.setPrivateKey(Buffer.from(privateKey,'base64url'));
-  if(par.getPublicKey().toString('base64url')!==publicKey)throw Error();
-  const url=new URL(origin);if(url.protocol!=='https:'||url.username||url.password)throw Error();
- }catch{throw Error('Configure CADMIV_PUSH_PUBLIC_KEY, CADMIV_PUSH_PRIVATE_KEY, CADMIV_PUSH_JOB_TOKEN e APP_ORIGIN HTTPS antes de ativar CADMIV_PUSH_ENABLED.');}
+ const problema=mensagem=>new Error('CADMIV push configuracao: '+mensagem);
+ if(!/^[-_A-Za-z0-9]{87}$/.test(publicKey))throw problema('CHAVE_PUBLICA_INVALIDA. Confira somente CADMIV_PUSH_PUBLIC_KEY: deve ter 87 caracteres, sem espacos ou quebras de linha.');
+ if(!/^[-_A-Za-z0-9]{43}$/.test(privateKey))throw problema('CHAVE_PRIVADA_INVALIDA. Confira somente CADMIV_PUSH_PRIVATE_KEY: deve ter 43 caracteres, sem espacos ou quebras de linha.');
+ if(!/^\w{64,128}$/.test(token))throw problema('TOKEN_INVALIDO. Confira somente CADMIV_PUSH_JOB_TOKEN: use o valor original completo, sem espacos ou quebras de linha.');
+ const par=crypto.createECDH('prime256v1');
+ try{par.setPrivateKey(Buffer.from(privateKey,'base64url'));}
+ catch{throw problema('CHAVE_PRIVADA_INVALIDA. CADMIV_PUSH_PRIVATE_KEY nao representa uma chave valida.');}
+ if(par.getPublicKey().toString('base64url')!==publicKey)throw problema('PAR_DE_CHAVES_DIVERGENTE. CADMIV_PUSH_PUBLIC_KEY e CADMIV_PUSH_PRIVATE_KEY nao pertencem ao mesmo par original.');
+ let url;try{url=new URL(origin);}catch{throw problema('APP_ORIGIN_INVALIDA. Confira o endereco HTTPS do site em APP_ORIGIN.');}
+ if(url.protocol!=='https:'||url.username||url.password)throw problema('APP_ORIGIN_INVALIDA. Confira o endereco HTTPS do site em APP_ORIGIN.');
  return {publicKey,privateKey,token,subject:new URL('/',origin).href};
 }
 function criarTransporte(config,carregar=()=>import('web-push')){
@@ -46,9 +50,9 @@ function criarTransporte(config,carregar=()=>import('web-push')){
 }
 function payloadRenovacao(v,aviso){
  const data=new Date(aviso.valido_ate).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
- return {title:'CADMIV — Renovação do Cartão Digital',body:(aviso.tipo==='vencido'?'O Cartão Digital venceu em ':'O Cartão Digital vence em ')+data+'. Acesse a Conta para Consultar a Renovação.',tag:'cadmiv-renovacao'};
+ return {title:'CADMIV — Renovação do Cartão Digital',body:(aviso.tipo==='vencido'?'O Cartão Digital venceu em ':'O Cartão Digital vence em ')+data+'. Acesse a conta para consultar a renovação.',tag:'cadmiv-renovacao'};
 }
-const payloadTeste=()=>({title:'CADMIV — Teste de notificação',body:'As notificações deste aparelho estão Autorizadas. Este teste não altera cadastro, validade ou pagamento.',tag:'cadmiv-teste'});
+const payloadTeste=()=>({title:'CADMIV — Teste de notificação',body:'As notificações deste aparelho estão autorizadas. Este teste não altera cadastro, validade ou pagamento.',tag:'cadmiv-teste'});
 async function prepararEnvios(db,agora){
  // Apenas assinaturas sem aviso registrado para o ciclo atual; lote limitado por execução.
  const {rows}=await db.query(`WITH candidatos AS (
