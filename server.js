@@ -57,7 +57,7 @@ function validateRegistration(b,{permitirTipoLegado=false}={}) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw fail(400, 'Cadastro inválido.');
   const d = { nome:text(b.nome,'nome'), cpf:cpf(b.cpf), telefone:phone(b.telefone), email:text(b.email,'e-mail',254), nascimento:adult(b.nascimento) };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail(400,'E-mail inválido.');
-  if (typeof b.senha !== 'string' || b.senha.length < 12 || b.senha.length > 128) throw fail(400,'Use uma senha de 12 a 128 caracteres.');
+  if (typeof b.senha !== 'string' || b.senha.length < 12 || b.senha.length > 128) throw fail(400,'Use uma Senha de 12 a 128 caracteres.');
   d.senha=b.senha; d.marca=text(b.marca,'Marca do Veículo',100); d.modelo=text(b.modelo,'modelo',100);
   if (!['bike_comum','bike_sem_acelerador','bike_com_acelerador','bike_esportiva_alto_custo','bike_triciclo_comum','bike_triciclo_especial','patinete','monociclo','patinete_comum','patinete_eletrico','monociclo_comum','monociclo_eletrico'].includes(d.modelo)) throw fail(400,'Modelo inválido.');
   d.chassi=normalizeChassi(b.chassi); d.cor=text(b.cor,'cor',80); d.origem_sem_nota=b.origem_sem_nota||null;
@@ -70,7 +70,7 @@ function validateRegistration(b,{permitirTipoLegado=false}={}) {
   if (!['novo','usado'].includes(b.estado_conservacao)) throw fail(400,'Selecione o estado de conservação.');
   d.estado_conservacao=b.estado_conservacao;
   if (b.cadastro_anterior !== 'Não') throw fail(409,'Veículo com Cadastro Anterior: procure o Antigo Proprietário para que faça a  Transferência Legal do Veículo.');
-  if (!['1','2','3'].includes(b.combo)) throw fail(400,'Selecione um plano.');
+  if (!['1','2','3'].includes(b.combo)) throw fail(400,'Selecione um Plano.');
   d.combo=b.combo; d.privado={};
   for (const key of privateKeys) d.privado[key]=text(b[key],key,300,requiredPrivate.includes(key));
   if(b.autorizar_saude!==undefined&&!['sim','nao'].includes(b.autorizar_saude))throw fail(400,'Escolha: Sim ou Não para a Divulgação dos seus Dados de Saúde.');
@@ -272,10 +272,10 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   }));
   app.get('/api/me/qr',wrap(async(req,res)=>{
     const id=await current(req),s=await situacao(id);
-    if(s.vencido)throw fail(403,'Cartão vencido. Renove antes de imprimir.');
+    if(s.vencido)throw fail(403,'Cartão Vencido. Renove antes de Imprimir.');
     if(!s.cartao_disponivel)throw fail(403,'Cartão Indisponível. A Liberação exige Cadastro Ativo após Confirmação do Pagamento.');
     const {rows}=await db.query('SELECT codigo FROM cadmiv_veiculos WHERE cliente_id=$1',[id]);
-    if(!rows.length)throw fail(404,'Veículo não localizado.');
+    if(!rows.length)throw fail(404,'Veículo não Localizado.');
     const url=new URL('/fiscalizacao.html',origin);url.hash='codigo='+rows[0].codigo;
     res.type('image/svg+xml').send(await QRCode.toString(url.href,{type:'svg',margin:4,errorCorrectionLevel:'M'}));
   }));
