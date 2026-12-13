@@ -113,7 +113,7 @@
 <body> 
     <div class="cadastro-container">
         <div class="header-title"><h1>CADMIV</h1></div>
-        <h2>Área exclusiva do Cliente</h2><p id="cliente_status" role="status"></p><p><a id="acesso-cartoes" href="cartao.html" hidden>Visualizar Cartão / Imprimir Segunda Via</a> <button type="button" onclick="sair()">Sair</button></p>
+        <h2>Área exclusiva do Cliente</h2><p id="cliente_status" role="status"></p><p><a id="acesso-cartoes" href="cartao.html" hidden>Visualizar Cartão / Imprimir Segunda Via</a> <button type="button" onclick="sair()">Sair da Área do Cliente</button></p>
         <section id="aviso-renovacao" hidden aria-labelledby="aviso-renovacao-titulo">
             <div class="aviso-renovacao-cabecalho">
                 <svg class="aviso-renovacao-lanterna" viewBox="0 0 40 48" aria-hidden="true" focusable="false">
@@ -132,22 +132,22 @@
         </section>
         <section id="notificacoes-renovacao" aria-labelledby="notificacoes-titulo">
             <h2 id="notificacoes-titulo">Notificação de Renovação<br>do<br>Cartão Digital Cadmiv</h2>
-            <p>A CADMIV enviará ao seu Celular um Lembrete quando faltarem até 30 dias para o vencimento do Cartão Digital Cadmiv.</p>
-            <p>Para receber o aviso, mantenha o Celular conectado à internet e adicione o ícone da CADMIV à Tela de Início do Telefone.</p>
+            <p>A CADMIV enviará ao seu Celular um Lembrete quando faltarem até 30 dias para o vencimento do CARTÃO  DIGITAL CADMIV.</p>
+            <p>Para receber o aviso, mantenha o Celular conectado à Internet e adicione o ícone da CADMIV à Tela de Início do Telefone .</p>
             <fieldset>
-                <legend>Escolha uma opção:</legend>
+                <legend>Escolha uma Opção:</legend>
                 <label class="notificacao-escolha" for="notificacao-autorizar"><input id="notificacao-autorizar" type="radio" name="notificacao-escolha" value="sim" disabled><span>Autorizo receber o aviso de vencimento do Cartão Digital CADMIV.</span></label>
                 <label class="notificacao-escolha" for="notificacao-recusar"><input id="notificacao-recusar" type="radio" name="notificacao-escolha" value="nao" disabled><span>Não desejo receber o aviso de vencimento do Cartão Digital CADMIV.</span></label>
             </fieldset>
-            <p id="notificacoes-situacao" role="status" aria-live="polite">Conferindo disponibilidade...</p>
+            <p id="notificacoes-situacao" role="status" aria-live="polite">Conferindo Disponibilidade...</p>
             <button id="notificacoes-ativar" type="button" hidden>Ativar Notificação</button>
             <button id="notificacoes-testar" type="button" hidden>Preparar Teste da Notificação</button>
             <button id="notificacoes-desativar" type="button" hidden>Desativar Notificação</button>
-            <p><strong>Observação:</strong> Para Ativar o Alerta de Furto ou Roubo, o Cartão Digital precisa estar Ativo e dentro da Validade.</p>
+            <p><strong>Observação:</strong> Para Ativar o Alerta de Furto ou Roubo, o Cartão Digital precisa estar Ativo e dentro da Validade Legal.</p>
         </section>
         <p id="aviso-cartoes" hidden>O Cartão Digital será Liberado após a Confirmação do Pagamento e a Ativação do Cadastro.</p>
         <section id="adesao-pix" hidden aria-labelledby="titulo-adesao-pix">
-            <h3 id="titulo-adesao-pix">Pagamento da Adesão por Pix</h3>
+            <h3 id="titulo-adesao-pix">Pagamento da Adesão por Pix.</h3>
             <p id="adesao-pix-status" role="status"></p>
             <button id="adesao-pix-gerar" type="button" hidden>Gerar Cobrança Pix</button>
             <div id="adesao-pix-codigo" hidden>
@@ -178,13 +178,13 @@
                 
                 <div id="card-alerta-emergencia" class="cadmiv-card-alerta">
                     <div class="cadmiv-header">
-                        <h3>🚨Botão de Alerta<br> de Furto ou Roubo<br>do Veículo</h3>
+                        <h3>🚨Botão de Alerta<br> de Furto ou Roubo<br>do Veículo.</h3>
                     </div>
                     
                     <!-- Caixa branca para o cliente completar com a senha -->
                     <div class="cadmiv-campo">
-                        <label id="orientacao-alerta" for="senha-confirmacao">Digite sua Senha de Acesso Abaixo<br>para acionar Botão de Alerta.</label>
-                        <div style="position:relative"><input type="password" id="senha-confirmacao" autocomplete="current-password" placeholder="Digite sua Senha Aqui" style="padding-right:52px"><button type="button" id="olho-senha-bloqueio" aria-label="Mostrar senha" aria-controls="senha-confirmacao" aria-pressed="false" onclick="alternar('senha-confirmacao','olho-senha-bloqueio')" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;min-height:44px;margin:0;padding:5px;background:none;border:0;font-size:20px;cursor:pointer">🙈</button></div>
+                        <label id="orientacao-alerta" for="senha-confirmacao">Digite sua Senha de Acesso abaixo<br>para acionar Botão de Alerta.</label>
+                        <div style="position:relative"><input type="password" id="senha-confirmacao" autocomplete="current-password" placeholder="Digite sua Senha Aqui:" style="padding-right:52px"><button type="button" id="olho-senha-bloqueio" aria-label="Mostrar senha" aria-controls="senha-confirmacao" aria-pressed="false" onclick="alternar('senha-confirmacao','olho-senha-bloqueio')" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;min-height:44px;margin:0;padding:5px;background:none;border:0;font-size:20px;cursor:pointer">🙈</button></div>
                     </div>
 
                     <p id="situacao-alerta" role="status" aria-live="polite"></p>
