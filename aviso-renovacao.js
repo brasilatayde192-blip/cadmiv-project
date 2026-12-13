@@ -13,9 +13,9 @@
   if(restante>JANELA){esconder();return;}
   const vencido=restante<=0;
   const dataFormatada=new Date(vencimento).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
-  texto(data,(vencido?'Vencimento do Cartão Digital: ':'O Cartão Digital vence em: ')+dataFormatada+'.');
+  texto(data,(vencido?'Vencimento do Cartão Digital Cadmiv: ':'O Cartão Digital vence em: ')+dataFormatada+'.');
   const dias=Math.ceil(restante/DIA);
-  texto(prazo,vencido?'O Cartão Digital está vencido, Acesse a Renovação para Regularizar a Validade.':dias===1?'Falta até 1 dia para o Vencimento. A Renovação já pode ser Consultada.':'Faltam até: '+dias+' dias para o Vencimento. A Renovação já pode ser Consultada.');
+  texto(prazo,vencido?'O Cartão Digital Cadmiv está vencido, Acesse a Renovação para Regularizar a Validade.':dias===1?'Falta até 1 dia para o Vencimento. A Renovação já pode ser Consultada.':'Faltam até: '+dias+' dias para o Vencimento. A Renovação já pode ser Consultada.');
   caixa.hidden=false;
  }
  window.atualizarAvisoRenovacao=dados=>{
