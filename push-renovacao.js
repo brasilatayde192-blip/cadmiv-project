@@ -4,38 +4,29 @@ const {lembrete}=require('./lembretes');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 function endpointValido(value){
- if(typeof value!=='string'||value.length>2048)throw fail(400,'Confira a autorização de notificações deste aparelho.');
- let u;try{u=new URL(value);}catch{throw fail(400,'Endereço de notificação inválido.');}
+ if(typeof value!=='string'||value.length>2048)throw fail(400,'Confira a Autorização de Notificação.');
+ let u;try{u=new URL(value);}catch{throw fail(400,'Endereço de Notificação Inválido.');}
  const host=u.hostname.toLowerCase();
  const conhecido=['fcm.googleapis.com','updates.push.services.mozilla.com','web.push.apple.com'].includes(host)||/^[a-z0-9-]+\.notify\.windows\.com$/.test(host);
- if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||!conhecido)throw fail(400,'O serviço de notificações deste navegador ainda não é compatível.');
+ if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||!conhecido)throw fail(400,'O serviço de Notificação deste navegador ainda não é Compatível.');
  return u.href;
 }
 function assinaturaValida(value){
- if(!value||typeof value!=='object'||Array.isArray(value))throw fail(400,'Autorização de notificações inválida.');
+ if(!value||typeof value!=='object'||Array.isArray(value))throw fail(400,'Autorização de Notificações Inválida.');
  const endpoint=endpointValido(value.endpoint),keys=value.keys;
- if(!keys||!/^[-_A-Za-z0-9]{87}$/.test(keys.p256dh||'')||!/^[-_A-Za-z0-9]{22}$/.test(keys.auth||''))throw fail(400,'Chaves de notificação inválidas.');
- try{crypto.ECDH.convertKey(Buffer.from(keys.p256dh,'base64url'),'prime256v1');}catch{throw fail(400,'Chave de notificação inválida.');}
+ if(!keys||!/^[-_A-Za-z0-9]{87}$/.test(keys.p256dh||'')||!/^[-_A-Za-z0-9]{22}$/.test(keys.auth||''))throw fail(400,'Chaves de Notificação Inválidas.');
+ try{crypto.ECDH.convertKey(Buffer.from(keys.p256dh,'base64url'),'prime256v1');}catch{throw fail(400,'Chave de Notificação Inválida.');}
  return {endpoint,keys:{p256dh:keys.p256dh,auth:keys.auth}};
 }
 function configuracao(env,origin){
- if(env.CADMIV_PUSH_ENABLED!=='true'){
-  const valor=env.CADMIV_PUSH_ENABLED;
-  const categoria=valor===undefined?'ATIVACAO_AUSENTE':valor===''?'ATIVACAO_VAZIA':typeof valor==='string'&&valor.trim()==='true'?'ATIVACAO_COM_ESPACOS_OU_QUEBRA':valor==='false'?'ATIVACAO_FALSE':'ATIVACAO_VALOR_DIFERENTE';
-  console.info('CADMIV push configuracao: '+categoria+'. Nenhum valor de chave foi registrado.');
-  return null;
- }
+ if(env.CADMIV_PUSH_ENABLED!=='true')return null;
  const publicKey=env.CADMIV_PUSH_PUBLIC_KEY||'',privateKey=env.CADMIV_PUSH_PRIVATE_KEY||'',token=env.CADMIV_PUSH_JOB_TOKEN||'';
- const problema=mensagem=>new Error('Configure as notificacoes. CADMIV push configuracao: '+mensagem);
- if(!/^[-_A-Za-z0-9]{87}$/.test(publicKey))throw problema('CHAVE_PUBLICA_INVALIDA. Confira somente CADMIV_PUSH_PUBLIC_KEY: deve ter 87 caracteres, sem espacos ou quebras de linha.');
- if(!/^[-_A-Za-z0-9]{43}$/.test(privateKey))throw problema('CHAVE_PRIVADA_INVALIDA. Confira somente CADMIV_PUSH_PRIVATE_KEY: deve ter 43 caracteres, sem espacos ou quebras de linha.');
- if(!/^\w{64,128}$/.test(token))throw problema('TOKEN_INVALIDO. Confira somente CADMIV_PUSH_JOB_TOKEN: use o valor original completo, sem espacos ou quebras de linha.');
- const par=crypto.createECDH('prime256v1');
- try{par.setPrivateKey(Buffer.from(privateKey,'base64url'));}
- catch{throw problema('CHAVE_PRIVADA_INVALIDA. CADMIV_PUSH_PRIVATE_KEY nao representa uma chave valida.');}
- if(par.getPublicKey().toString('base64url')!==publicKey)throw problema('PAR_DE_CHAVES_DIVERGENTE. CADMIV_PUSH_PUBLIC_KEY e CADMIV_PUSH_PRIVATE_KEY nao pertencem ao mesmo par original.');
- let url;try{url=new URL(origin);}catch{throw problema('APP_ORIGIN_INVALIDA. Confira o endereco HTTPS do site em APP_ORIGIN.');}
- if(url.protocol!=='https:'||url.username||url.password)throw problema('APP_ORIGIN_INVALIDA. Confira o endereco HTTPS do site em APP_ORIGIN.');
+ try{
+  if(!/^[-_A-Za-z0-9]{87}$/.test(publicKey)||!/^[-_A-Za-z0-9]{43}$/.test(privateKey)||!/^\w{64,128}$/.test(token))throw Error();
+  const par=crypto.createECDH('prime256v1');par.setPrivateKey(Buffer.from(privateKey,'base64url'));
+  if(par.getPublicKey().toString('base64url')!==publicKey)throw Error();
+  const url=new URL(origin);if(url.protocol!=='https:'||url.username||url.password)throw Error();
+ }catch{throw Error('Configure CADMIV_PUSH_PUBLIC_KEY, CADMIV_PUSH_PRIVATE_KEY, CADMIV_PUSH_JOB_TOKEN e APP_ORIGIN HTTPS antes de ativar CADMIV_PUSH_ENABLED.');}
  return {publicKey,privateKey,token,subject:new URL('/',origin).href};
 }
 function criarTransporte(config,carregar=()=>import('web-push')){
@@ -50,9 +41,9 @@ function criarTransporte(config,carregar=()=>import('web-push')){
 }
 function payloadRenovacao(v,aviso){
  const data=new Date(aviso.valido_ate).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
- return {title:'CADMIV — Renovação do Cartão Digital',body:(aviso.tipo==='vencido'?'O Cartão Digital venceu em ':'O Cartão Digital vence em ')+data+'. Acesse a conta para consultar a renovação.',tag:'cadmiv-renovacao'};
+ return {title:'CADMIV — Renovação do Cartão Digital',body:(aviso.tipo==='vencido'?'O Cartão Digital Cadmiv venceu em ':'O Cartão Digital Cadmiv vence em ')+data+'. Acesse a Conta para Consultar a Renovação.',tag:'cadmiv-renovacao'};
 }
-const payloadTeste=()=>({title:'CADMIV — Teste de notificação',body:'As notificações deste aparelho estão autorizadas. Este teste não altera cadastro, validade ou pagamento.',tag:'cadmiv-teste'});
+const payloadTeste=()=>({title:'CADMIV — Teste de Notificação',body:'A notificação para este aparelho esta Autorizada. Este teste não Altera Cadastro, Validade ou Pagamento.',tag:'cadmiv-teste'});
 async function prepararEnvios(db,agora){
  // Apenas assinaturas sem aviso registrado para o ciclo atual; lote limitado por execução.
  const {rows}=await db.query(`WITH candidatos AS (
@@ -121,13 +112,13 @@ function instalarPush(app,db,{wrap,current,origin,env=process.env,send:enviar}){
   const {rows}=await db.query('SELECT id FROM cadmiv_push_assinaturas WHERE id=$1 AND cliente_id=$2',[digest(endpoint),id]);res.json({ativa:rows.length>0});
  }));
  app.post('/api/me/notificacoes',wrap(async(req,res)=>{
-  const id=await current(req);if(!config)throw fail(409,'As notificações ainda estão em preparação.');
-  if(req.body?.consentimento!==true||req.body?.versao!=='2026-12-10')throw fail(400,'Autorize o recebimento de notificações neste aparelho.');
+  const id=await current(req);if(!config)throw fail(409,'A notificação ainda esta em preparação.');
+  if(req.body?.consentimento!==true||req.body?.versao!=='2026-12-10')throw fail(400,'Autorize o recebimento de Notificação neste Aparelho.');
   const assinatura=assinaturaValida(req.body?.assinatura),chave=digest(assinatura.endpoint);
   const {rows}=await db.query(`INSERT INTO cadmiv_push_assinaturas(id,cliente_id,assinatura,consentido_em,versao)
    SELECT $1,$2,$3,now(),'2026-12-10' WHERE (SELECT count(*) FROM cadmiv_push_assinaturas WHERE cliente_id=$2)<10 OR EXISTS(SELECT 1 FROM cadmiv_push_assinaturas WHERE id=$1 AND cliente_id=$2)
    ON CONFLICT(id) DO UPDATE SET assinatura=EXCLUDED.assinatura,consentido_em=now(),versao=EXCLUDED.versao WHERE cadmiv_push_assinaturas.cliente_id=EXCLUDED.cliente_id RETURNING id`,[chave,id,JSON.stringify(assinatura)]);
-  if(!rows.length)throw fail(409,'Desative e ative novamente as notificações neste aparelho. É permitido cadastrar até dez aparelhos por conta.');
+  if(!rows.length)throw fail(409,'Desative e Ative novamente as Notificações neste Aparelho. É permitido Cadastrar até dez aparelhos por Conta.');
   res.json({ativa:true});
  }));
  app.delete('/api/me/notificacoes',wrap(async(req,res)=>{
@@ -135,25 +126,18 @@ function instalarPush(app,db,{wrap,current,origin,env=process.env,send:enviar}){
   await db.query('DELETE FROM cadmiv_push_assinaturas WHERE id=$1 AND cliente_id=$2',[digest(endpoint),id]);res.json({ativa:false});
  }));
  app.post('/api/me/notificacoes/testar',wrap(async(req,res)=>{
-  const id=await current(req);if(!config)throw fail(409,'As notificações ainda estão em preparação.');
+  const id=await current(req);if(!config)throw fail(409,'A notificação ainda esta em preparação.');
   const endpoint=endpointValido(req.body?.endpoint),assinatura=digest(endpoint);
   if(!(await db.query('SELECT id FROM cadmiv_push_assinaturas WHERE id=$1 AND cliente_id=$2',[assinatura,id])).rows.length)throw fail(404,'Ative as notificações neste aparelho antes de testar.');
   const limite=await db.query(`INSERT INTO cadmiv_limites(chave,quantidade,expira) VALUES($1,1,now()+interval '1 hour') ON CONFLICT(chave) DO UPDATE SET quantidade=CASE WHEN cadmiv_limites.expira<now() THEN 1 ELSE cadmiv_limites.quantidade+1 END,expira=CASE WHEN cadmiv_limites.expira<now() THEN now()+interval '1 hour' ELSE cadmiv_limites.expira END RETURNING quantidade`,[digest('push-teste:'+id)]);
-  if(limite.rows[0].quantidade>3)throw fail(429,'Limite de três testes de notificação por hora.');
+  if(limite.rows[0].quantidade>3)throw fail(429,'Limite de três testes de Notificação por hora.');
   const chave=digest('teste:'+crypto.randomUUID()),agora=new Date();
   await db.query("INSERT INTO cadmiv_push_envios(chave,assinatura_id,tipo,criado_em,tentar_em) VALUES($1,$2,'teste',$3,$3)",[chave,assinatura,agora]);
-  res.json({mensagem:'Teste preparado. Aguarde o recebimento do aviso neste aparelho.'});
+  res.json({mensagem:'Teste preparado. Aguarde o recebimento do aviso neste Aparelho.'});
  }));
  app.post('/api/interno/notificacoes-renovacao',wrap(async(req,res)=>{
   const informado=req.get('Authorization')||'';
-  if(!config){
-   console.error('CADMIV push diagnostico: NOTIFICACOES_DESATIVADAS. Confira CADMIV_PUSH_ENABLED no servico em execucao.');
-   throw fail(401,'Acesso não autorizado.');
-  }
-  if(!crypto.timingSafeEqual(Buffer.from(digest(informado)),Buffer.from(digest('Bearer '+config.token)))){
-   console.error('CADMIV push diagnostico: CHAVE_DIVERGENTE. A chave recebida nao corresponde a CADMIV_PUSH_JOB_TOKEN do servico em execucao.');
-   throw fail(401,'Acesso não autorizado.');
-  }
+  if(!config||!crypto.timingSafeEqual(Buffer.from(digest(informado)),Buffer.from(digest('Bearer '+config.token))))throw fail(401,'Acesso não Autorizado.');
   if(executando)return res.status(409).json({erro:'Verificação já em andamento.'});
   executando=true;
   try{const resumo=await executarEnvios(db,{send});res.status(resumo.pendentes_conferencia?503:200).json(resumo);}
