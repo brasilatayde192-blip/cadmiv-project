@@ -1,4 +1,4 @@
-name: CADMIV - Notificacoes de renovacao
+name: CADMIV - Notificação de Renovação
 
 on:
   schedule:
