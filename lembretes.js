@@ -31,17 +31,28 @@ async function enviarLembretes(db,{send,origin,from,now=()=>new Date()}){
 }
 function iniciarLembretes(db,options){
  let executando=false;
- const run=async()=>{if(executando)return;executando=true;try{await enviarLembretes(db,options);}catch{console.error('Não foi possível verificar lembretes de renovação.');}finally{executando=false;}};
+ const run=async()=>{if(executando)return;executando=true;try{await enviarLembretes(db,options);}catch{console.error('Não foi possível verificar Lembretes de Renovação.');}finally{executando=false;}};
  run();const timer=setInterval(run,3600000);timer.unref();return ()=>clearInterval(timer);
 }
 function montarLembrete(v,aviso,{from,origin,teste=false}){
  const url=new URL('/login.html?renovar=1',origin);
    const data=new Date(aviso.valido_ate).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
-  const preco=v.renovacao_centavos==null?'O preço da renovação ainda não foi definido.':('Valor da renovação do seu Plano: '+new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v.renovacao_centavos/100)+'. Confira o valor vigente antes de gerar a cobrança.');
+  const assinatura='CADMIV\nCadastro Mobilidade Individual Veículo Autopropelido\nwww.cadmiv.com.br';
+  const preco=v.renovacao_centavos==null?'O preço da Renovação ainda não foi Definido.':('Valor da Renovação do seu Plano: '+new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v.renovacao_centavos/100)+'. Confira o valor vigente antes de gerar a cobrança.');
   const payload={from,to:[v.email],subject:'CADMIV — Lembrete de Renovação do Cartão Digital',text:
-   'Prezado Cliente,\n\n'+(aviso.tipo==='vencido'?'Seu Cartão Digital venceu em ':'Seu Cartão Digital vencerá em:')+data+'.\n\n'+preco+'\n\nSeu cadastro continua guardado na CADMIV. Acesse sua conta para consultar a situação e as Orientações de Renovação:\n'+url.href+'\n\nA Renovação será efetivada após a Confirmação do Pagamento. Se Renovar antes do Vencimento, o novo ano será contado a partir do Vencimento Atual; se já estiver Vencido, a partir do Pagamento. Se o PIX ainda estiver Indisponível, aguarde a liberação na sua área do Cliente.\n\nA CADMIV não solicita sua Senha por e-mail e nem por Telefone ou qualquer outro meio de comunicação.\n\nCADMIV — Cadastro Mobilidade Individual Veículo Autopropelido'};
+   'Prezado Cliente,\n\n'+(aviso.tipo==='vencido'?'Seu Cartão Digital venceu em ':'Seu Cartão Digital vencerá em:')+data+'.\n\n'+preco+'\n\nSeu Cadastro continua guardado na CADMIV. Acesse sua Conta para consultar a situação e as Orientações de Renovação:\n'+url.href+'\n\nA Renovação será Efetivada após a Confirmação do Pagamento. Se Renovar antes do Vencimento, o novo ano será contado a partir do Vencimento Atual; se já estiver Vencido, a partir do Pagamento. Se o PIX ainda estiver Indisponível, aguarde a Liberação na sua área do Cliente.\n\nA CADMIV não faz Ligação Telefonica para Cliente, Não solicita Dados de Cliente por e-mail,Telefone ou qualquer outro meio de Comunicação.\n\n'+assinatura};
 
  if(teste){payload.subject='[TESTE] '+payload.subject;payload.text='MENSAGEM DE TESTE — dados de demonstração. Este envio não altera cadastro, validade ou pagamento.\n\n'+payload.text;}
+ // A mensagem mantém seu texto; somente a identificação final recebe apresentação centralizada.
+ const escapar=texto=>texto.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ const corpo=payload.text.slice(0,-('\n\n'+assinatura).length);
+ const mensagem=corpo.split('\n\n').map(paragrafo=>'<p style="margin:0 0 16px;">'+escapar(paragrafo).replace(escapar(url.href),'<a href="'+escapar(url.href)+'">'+escapar(url.href)+'</a>').replace(/\n/g,'<br>')+'</p>').join('');
+ payload.html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head><body>'+mensagem+
+  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;margin-top:24px;"><tr><td align="center" style="text-align:center;font-family:Arial,Helvetica,sans-serif;">'+
+  '<p style="margin:0 0 8px;font-size:24px;line-height:1.3;font-weight:bold;">CADMIV</p>'+
+  '<p style="margin:0 0 8px;font-size:14px;line-height:1.5;">Cadastro Mobilidade Individual Veículo Autopropelido</p>'+
+  '<p style="margin:0;font-size:14px;line-height:1.5;"><a href="https://www.cadmiv.com.br">www.cadmiv.com.br</a></p>'+
+  '</td></tr></table></body></html>';
  return payload;
 }
 module.exports={lembrete,enviarLembretes,iniciarLembretes,montarLembrete};
