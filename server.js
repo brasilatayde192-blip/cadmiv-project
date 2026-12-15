@@ -19,7 +19,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 function normalizeChassi(value) {
   if (typeof value !== 'string' || value.length > 128 || !/^[A-Za-z0-9 .\/\t\r\n-]+$/.test(value)) throw fail(400, 'Identificação inválida: use letras, números, espaços, ponto, barra ou hífen.');
   const result = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!result || result.length > 64) throw fail(400, 'Informe uma identificação de até 64 letras e números.');
+  if (!result || result.length > 64) throw fail(400, 'Informe uma Identificação de até 64 Letras e Números.');
   return result;
 }
 function text(value, label, max = 200, required = true) {
@@ -56,7 +56,7 @@ const requiredPrivate = ['cep','logradouro','numero','bairro','cidade','uf','con
 function validateRegistration(b,{permitirTipoLegado=false}={}) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw fail(400, 'Cadastro inválido.');
   const d = { nome:text(b.nome,'nome'), cpf:cpf(b.cpf), telefone:phone(b.telefone), email:text(b.email,'e-mail',254), nascimento:adult(b.nascimento) };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail(400,'E-mail inválido.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail(400,'E-mail Inválido.');
   if (typeof b.senha !== 'string' || b.senha.length < 12 || b.senha.length > 128) throw fail(400,'Use uma Senha de 12 a 128 caracteres.');
   d.senha=b.senha; d.marca=text(b.marca,'Marca do Veículo',100); d.modelo=text(b.modelo,'modelo',100);
   if (!['bike_comum','bike_sem_acelerador','bike_com_acelerador','bike_esportiva_alto_custo','bike_triciclo_comum','bike_triciclo_especial','patinete','monociclo','patinete_comum','patinete_eletrico','monociclo_comum','monociclo_eletrico'].includes(d.modelo)) throw fail(400,'Modelo inválido.');
@@ -65,9 +65,9 @@ function validateRegistration(b,{permitirTipoLegado=false}={}) {
   if(!(permitirTipoLegado&&d.tipo_identificacao===null)&&!['chassi','serie','placa'].includes(d.tipo_identificacao))throw fail(400,'Selecione Chassi, Série ou Placa para identificar o número do veículo.');
   if(d.origem_sem_nota!==null&&!['doacao','presente'].includes(d.origem_sem_nota))throw fail(400,'Selecione doação ou presente.');
   d.nota_fiscal=text(b.nota_fiscal,'nota fiscal',100,!d.origem_sem_nota);
-  if(d.origem_sem_nota&&d.nota_fiscal)throw fail(400,'Informe a nota fiscal ou escolha doação/presente, não ambos.'); d.ano=text(b.ano,'ano',4);
-  if (!/^\d{4}$/.test(d.ano) || +d.ano < 1900 || +d.ano > new Date().getUTCFullYear()+1) throw fail(400,'Ano de fabricação inválido.');
-  if (!['novo','usado'].includes(b.estado_conservacao)) throw fail(400,'Selecione o estado de conservação.');
+  if(d.origem_sem_nota&&d.nota_fiscal)throw fail(400,'Informe a Nota Fiscal ou escolha Doação/Presente, não ambos.'); d.ano=text(b.ano,'ano',4);
+  if (!/^\d{4}$/.test(d.ano) || +d.ano < 1900 || +d.ano > new Date().getUTCFullYear()+1) throw fail(400,'Ano de Fabricação Inválido.');
+  if (!['novo','usado'].includes(b.estado_conservacao)) throw fail(400,'Selecione o Estado de Conservação.');
   d.estado_conservacao=b.estado_conservacao;
   if (b.cadastro_anterior !== 'Não') throw fail(409,'Veículo com Cadastro Anterior: procure o Antigo Proprietário para que faça a  Transferência Legal do Veículo.');
   if (!['1','2','3'].includes(b.combo)) throw fail(400,'Selecione um Plano.');
@@ -136,8 +136,16 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     res.json(await pix.emitir(id,req.body?.centavos));
   }));
   app.get('/pagamento-pix.js',(req,res)=>res.sendFile(path.join(__dirname,'pagamento-pix.js')));
-  app.get('/api/me/renovacao',wrap(async(req,res)=>{const d=await situacao(await current(req));res.json({...d,pagamento_disponivel:false});}));
-  app.post('/api/me/renovacao',wrap(async(req,res)=>{await current(req);throw fail(409,'A Renovação por PIX ainda não está Disponível. Nenhuma Cobrança foi Gerada.');}));
+  app.get('/api/me/renovacao',wrap(async(req,res)=>{
+    const id=await current(req);
+    const pagamento=pix?await pix.estado(id,{renovacao:true,qr:true}):{disponivel:false};
+    res.json({...await situacao(id),pagamento_disponivel:pagamento.disponivel,pix:pagamento});
+  }));
+  app.post('/api/me/renovacao',wrap(async(req,res)=>{
+    const id=await current(req);
+    if(!pix)throw fail(409,'A Renovação por PIX ainda não está Disponível. Nenhuma Cobrança foi Gerada.');
+    res.json(await pix.emitir(id,req.body?.centavos,{renovacao:true}));
+  }));
   function setCookie(res,token,maxAge=28800000){res.cookie('cadmiv_session',token,{httpOnly:true,secure:production,sameSite:'strict',maxAge,path:'/'});}
   app.get('/healthz',wrap(async(req,res)=>{await db.query('SELECT 1');res.json({status:'ok'});}));
   app.post('/api/chassi/verificar',wrap(async(req,res)=>{const {rows}=await db.query('SELECT 1 FROM cadmiv_veiculos WHERE chassi_normalizado=$1',[normalizeChassi(req.body.chassi)]);res.json({cadastrado:rows.length>0});}));
@@ -178,7 +186,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     resetTasks.add(task);task.finally(()=>resetTasks.delete(task));
   }));
   app.post('/api/senha/solicitar',wrap(async(req,res)=>{
-    if(!sendResetEmail)throw fail(503,'A Recuperação por e-mail ainda não está Disponível. Tente novamente mais tarde.');
+    if(!sendResetEmail)throw fail(503,'A Recuperação por e-mail ainda não está Disponível. Tente Novamente mais Tarde.');
     const telefone=phone(req.body.telefone),email=text(req.body.email,'e-mail',254).toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Informe um e-mail Válido.');
     const key=digest('recuperacao:'+telefone);
@@ -244,7 +252,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       const valid=await verifyPassword(req.body.senha,rows[0]?.senha_hash||'0'.repeat(32)+':'+'0'.repeat(128));
       if(!rows.length||!valid)throw fail(401,'Telefone ou senha incorretos.');
       if(cookie(req))await c.query('DELETE FROM cadmiv_sessoes WHERE token_hash=$1',[digest(cookie(req))]);
-      const v=await c.query('SELECT status,ativado_em,renovado_em FROM cadmiv_veiculos WHERE cliente_id=$1',[rows[0].id]);
+      const v=await c.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1',[rows[0].id]);
       const token=await session(c,rows[0].id);await c.query('COMMIT');setCookie(res,token);res.json({ok:true,renovar:vigencia(v.rows[0]).vencido,alerta_ativo:v.rows[0].status==='ROUBO'});
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }));
@@ -324,7 +332,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     const c=await db.connect();
     try{
       await c.query('BEGIN');
-      const vehicle=await c.query('SELECT status,ativado_em,renovado_em FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
+      const vehicle=await c.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
       const v=vehicle.rows[0];
       if(!v||!['ATIVO','ROUBO','ADORMECIDO'].includes(v.status))throw fail(409,'O Cadastro não está Ativo para Acionar o Alerta de Furto ou Roubo.');
       if(vigencia(v).vencido)throw fail(409,'Seu Cartão Digital está Vencido. Acesse Fazer Renovação do Cartão Digital na página de Acesso.');
@@ -338,7 +346,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       await c.query('BEGIN');
       const {rows:clientes}=await c.query('SELECT senha_hash FROM cadmiv_clientes WHERE id=$1 FOR UPDATE',[id]);
       if(!clientes.length||!await verifyPassword(req.body?.senha,clientes[0].senha_hash))throw fail(401,'Senha incorreta.');
-      const {rows}=await c.query('SELECT status,ativado_em,renovado_em FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
+      const {rows}=await c.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
       const v=rows[0];
       if(!v||v.status!=='ROUBO')throw fail(409,'Não há Alerta de Furto ou Roubo Ativo neste Cadastro.');
       const status=vigencia(v).vencido?'ADORMECIDO':'ATIVO';
@@ -348,7 +356,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   }));
   app.post('/api/consultar',wrap(async(req,res)=>{
     const porChassi=req.body.chassi!==undefined;
-    const result=await db.query('SELECT v.status,v.ativado_em,v.renovado_em,v.marca,v.modelo,v.cor,v.tipo_identificacao,v.chassi_normalizado AS chassi,c.telefone,c.privado FROM cadmiv_veiculos v JOIN cadmiv_clientes c ON c.id=v.cliente_id WHERE '+(porChassi?'v.chassi_normalizado':'v.codigo')+'=$1',[porChassi?normalizeChassi(req.body.chassi):text(req.body.codigo,'código',64)]);
+    const result=await db.query('SELECT v.status,v.ativado_em,v.renovado_em,v.validade_ate,v.marca,v.modelo,v.cor,v.tipo_identificacao,v.chassi_normalizado AS chassi,c.telefone,c.privado FROM cadmiv_veiculos v JOIN cadmiv_clientes c ON c.id=v.cliente_id WHERE '+(porChassi?'v.chassi_normalizado':'v.codigo')+'=$1',[porChassi?normalizeChassi(req.body.chassi):text(req.body.codigo,'código',64)]);
     if(!result.rows.length)return res.json({status:'INVALIDO',mensagem:'Veículo não Localizado na base CADMIV.'});
     const messages={PENDENTE:'Cadastro em Andamento — ainda não ativo.',ATIVO:'Cadastro Ativo.',ROUBO:'Alerta de Furto ou Roubo registrado pelo Titular.',DESATIVADO:'Cadastro desativado.',ADORMECIDO:'Cadastro Aguardando Renovação.'};
     const r={...result.rows[0],...vigencia(result.rows[0])},publico={status:r.status,mensagem:messages[r.status],marca:r.marca,modelo:r.modelo,cor:r.cor,chassi:r.chassi,tipo_identificacao:r.tipo_identificacao};
@@ -374,7 +382,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     await admin(req);
     if(!/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(adminSenhaHash)||!await verifyPassword(req.body?.senha,adminSenhaHash))throw fail(401,'Confirme sua senha de entrada no painel.');
     if(!sendRenewalEmail||!mailFrom)throw fail(409,'O serviço de e-mail não está configurado.');
-    const email=text(req.body?.email,'e-mail',254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Confira o e-mail de destino.');
+    const email=text(req.body?.email,'e-mail',254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Confira o e-mail de Destino.');
     const plano=Number(req.body?.plano);if(![1,2,3].includes(plano))throw fail(400,'Selecione um plano.');
     const p=(await financeiro.planos(db)).find(p=>p.id===plano);
     const chave=digest('teste-email-renovacao:'+adminLogin);
@@ -418,7 +426,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
           'Categoria='+(tipos.includes(err.emailType)?err.emailType:'NA'),
           'Tipo='+(nomes.includes(err.name)?err.name:'Erro'),'Local='+locais.join(','));
       }
-      if(req.path==='/api/me/pix'){
+      if(req.path==='/api/me/pix'||req.path==='/api/me/renovacao'){
         const tipos=['TypeError','ReferenceError','RangeError','SyntaxError','Error','AbortError'];
         const tipo=tipos.includes(err.name)?err.name:'Erro';
         // Somente arquivo e linha dos quadros. Mensagem e resposta podem conter dados privados.
