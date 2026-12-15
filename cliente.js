@@ -60,13 +60,13 @@ function atualizarBotaoAlerta(d){
  botao.disabled=alertaEmAndamento||(!alertaCadastroAtivo&&(d.status!=='ATIVO'||d.vencido));
  const orientacao=document.getElementById('orientacao-alerta'),situacao=document.getElementById('situacao-alerta');
  if(orientacao)orientacao.textContent=alertaCadastroAtivo?'Digite sua senha de acesso para desativar o Alerta de Furto ou Roubo.':'Digite sua senha de acesso para ativar o Alerta de Furto ou Roubo.';
- if(situacao)situacao.textContent=alertaCadastroAtivo?'Alerta de Furto ou Roubo ativo. Se o veículo foi recuperado, você pode desativar o alerta.':d.status==='PENDENTE'?'O alerta poderá ser ativado após a ativação do cadastro.':d.status==='ATIVO'?'Alerta de Furto ou Roubo desativado.':'Alerta indisponível para a situação atual do cadastro.';
+ if(situacao)situacao.textContent=alertaCadastroAtivo?'Alerta de Furto ou Roubo Ativo. Se o Veículo foi Recuperado, você pode Desativar o Alerta.':d.status==='PENDENTE'?'O Alerta poderá ser Ativado após a Ativação do Cadastro.':d.status==='ATIVO'?'Alerta de Furto ou Roubo Desativado.':'Alerta Indisponível para a situação Atual do Cadastro.';
 }
 async function dispararAlertaCadmiv(){
  if(alertaEmAndamento||alertaCadastroAtivo===null)return;
  const campo=document.getElementById('senha-confirmacao'),botao=document.getElementById('btn-ativar-alerta');
  if(botao.disabled)return;
- if(!campo.value){alert('Digite sua senha de acesso para confirmar.');campo.focus();return;}
+ if(!campo.value){alert('Digite sua Senha de Acesso para Confirmar.');campo.focus();return;}
  const desativar=alertaCadastroAtivo;alertaEmAndamento=true;botao.disabled=true;
  try{
   const resultado=await api(desativar?'/api/alerta/desativar':'/api/alerta',{senha:campo.value});
@@ -74,7 +74,7 @@ async function dispararAlertaCadmiv(){
   alert(desativar?'Alerta de Furto ou Roubo desativado.': 'Alerta de Furto ou Roubo salvo no CADMIV.');
  }catch(e){alert(e.message);}
  finally{campo.value='';alertaEmAndamento=false;botao.disabled=true;}
- try{await carregarCliente();}catch{alertaCadastroAtivo=null;alert('Atualize a página para conferir a situação do alerta.');}
+ try{await carregarCliente();}catch{alertaCadastroAtivo=null;alert('Atualize a página para conferir a situação do Alerta.');}
 }
 function salvarAlteracoes(){location.assign('cadastro.html?editar=1');}
 async function sair(){try{
