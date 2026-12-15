@@ -33,12 +33,12 @@
             
             <label>Senha de Acesso:</label> 
             <div class="form-group">
-                <input type="password" id="login_senha" placeholder="Digite sua Senha." required style="padding-right: 45px;"> 
+                <input type="password" id="login_senha" placeholder="Digite sua Senha:" required style="padding-right: 45px;"> 
                 <button type="button" onclick="const campo=document.getElementById('login_senha'); const mostrar=campo.type==='password'; campo.type=mostrar?'text':'password'; this.textContent=mostrar?'🐵':'🙈'; this.setAttribute('aria-label',mostrar?'Ocultar senha':'Mostrar senha'); this.setAttribute('aria-pressed',String(mostrar));" id="icone_olho" aria-label="Mostrar senha" aria-pressed="false" aria-controls="login_senha" style="position: absolute; right: 10px; background: none; border: none; font-size: 18px; cursor: pointer; color: #7f8c8d; padding: 5px; top: 8px;">🙈</button> 
             </div>
 
             <button type="submit" class="btn-login">Entrar no Sistema de Cadastro</button> 
-            <button type="submit" id="renovar-cartao" class="btn-login" style="background:#ffd54f;color:#171717;line-height:1.4">Fazer Renovação do <br>Cartão Digital Cadmiv</button>
+            <button type="submit" id="renovar-cartao" class="btn-login" style="background:#ffd54f;color:#171717;line-height:1.4">Fazer Renovação do<br> Cartão Digital Cadmiv</button>
             <p><h6>Para Renovar seu Cartão Digital Cadmiv, Informe seu Telefone e sua Senha, Clique Acima.</h6></p>
         </form><p><a href="recuperar-senha.html">Esqueci Minha Senha</a></p>
         <p><button type="button" id="esqueci-login" aria-expanded="false" aria-controls="recuperacao-login" style="border:0;background:none;padding:0;color:#246894;text-decoration:underline;font:inherit;cursor:pointer">Esqueci Meu Login</button></p>
@@ -46,13 +46,13 @@
             <h2 id="titulo-recuperacao-login">Esqueci Meu Login</h2>
             <p>No CADMIV, seu login é o Telefone Cadastrado com DDD. Informe seu e-mail Cadastrado para receber esse Telefone por e-mail.</p>
             <form id="form-recuperar-login">
-                <label for="email-recuperar-login">E-mail cadastrado:</label>
+                <label for="email-recuperar-login">E-mail Cadastrado:</label>
                 <input id="email-recuperar-login" name="email" type="email" autocomplete="email" maxlength="254" required>
                 <button type="submit" class="btn-login" id="enviar-recuperacao-login">Receber Meu Login por E-mail</button>
             </form>
             <p id="mensagem-recuperar-login" role="status" aria-live="polite" style="line-height:1.5;overflow-wrap:anywhere"></p>
-            <p>Você precisa ter acesso ao e-mail usado no cadastro. Sua senha não será alterada.</p>
-            <button type="button" id="fechar-recuperacao-login">Voltar ao acesso do Cliente</button>
+            <p>Você precisa ter acesso ao e-mail usado no Formulário do Cadastro. Sua Senha não será Alterada.</p>
+            <button type="button" id="fechar-recuperacao-login">Voltar ao Acesso do Cliente</button>
         </section>
         <script>
         (()=>{
@@ -79,5 +79,5 @@
         <p><a href="admin-login.html">Acesso exclusivo do Administrador</a></p>
         <div class="footer-text"><h2>Plataforma sob Conformidade de Proteção Privado.</h2></div> 
     </div> 
-<section id="renovacao" hidden aria-labelledby="titulo-renovacao" tabindex="-1"><h2 id="titulo-renovacao">Renovação do Cartão Digital</h2><p id="mensagem-renovacao" role="status" aria-live="polite"></p><div id="renovacao-pendente" hidden><p>Caro Cliente, Agradecemos por Lembrar de Renovar seu Cartão Digital. Seu Patrimônio Merece.</p><p id="renovacao-valor"></p><button class="tarja" id="gerar-renovacao" type="button" onclick="gerarRenovacaoPix()">Gerar Pix de Renovação</button><div id="renovacao-qr" hidden><img id="renovacao-imagem" alt="QR Code da renovação" width="220" height="220"><label for="renovacao-copia">Pix Copia e Cola</label><input id="renovacao-copia" readonly style="width:100%;box-sizing:border-box"><button type="button" onclick="copiarRenovacaoPix()">Copiar Código Pix</button></div></div><div id="renovacao-concluida" hidden><p>Prezado Cliente, a CADMIV Agradece a Renovação do seu CARTÃO DIGITAL.</p><a class="tarja" href="cartao.html">Imprimir Cartão Digital com a Data da Renovação</a></div><a id="renovacao-acesso" class="tarja" href="botao.html" hidden>Acessar Área do Cliente</a><div class="renovacao-acoes"><button type="button" onclick="carregarRenovacao()">Conferir Situação</button><button type="button" onclick="sair()">Encerrar Acesso</button></div></section></body> 
+<section id="renovacao" hidden aria-labelledby="titulo-renovacao" tabindex="-1"><h2 id="titulo-renovacao">Renovação do Cartão Digital Cadmiv</h2><p id="mensagem-renovacao" role="status" aria-live="polite"></p><div id="renovacao-pendente" hidden><p>Caro Cliente, Agradecemos por Lembrar de Renovar seu Cartão Digital. Seu Patrimônio Merece.</p><p id="renovacao-valor"></p><button class="tarja" id="gerar-renovacao" type="button" onclick="gerarRenovacaoPix()">Gerar Pix de Renovação</button><div id="renovacao-qr" hidden><img id="renovacao-imagem" alt="QR Code da renovação" width="220" height="220"><label for="renovacao-copia">Pix Copia e Cola</label><input id="renovacao-copia" readonly style="width:100%;box-sizing:border-box"><button type="button" onclick="copiarRenovacaoPix()">Copiar Código Pix</button></div></div><div id="renovacao-concluida" hidden><p>Prezado Cliente, a CADMIV Agradece a Renovação do seu CARTÃO DIGITAL CADMIV.</p><a class="tarja" href="cartao.html">Imprimir Cartão Digital Cadmiv com a Data da Renovação</a></div><a id="renovacao-acesso" class="tarja" href="botao.html" hidden>Acessar Área do Cliente</a><div class="renovacao-acoes"><button type="button" onclick="carregarRenovacao()">Conferir Situação</button><button type="button" onclick="sair()">Encerrar Acesso</button></div></section></body> 
 </html>
