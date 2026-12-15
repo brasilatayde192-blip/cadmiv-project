@@ -19,7 +19,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 function normalizeChassi(value) {
   if (typeof value !== 'string' || value.length > 128 || !/^[A-Za-z0-9 .\/\t\r\n-]+$/.test(value)) throw fail(400, 'Identificação inválida: use letras, números, espaços, ponto, barra ou hífen.');
   const result = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!result || result.length > 64) throw fail(400, 'Informe uma Identificação de até 64 Letras e Números.');
+  if (!result || result.length > 64) throw fail(400, 'Informe uma identificação de até 64 letras e números.');
   return result;
 }
 function text(value, label, max = 200, required = true) {
@@ -56,7 +56,7 @@ const requiredPrivate = ['cep','logradouro','numero','bairro','cidade','uf','con
 function validateRegistration(b,{permitirTipoLegado=false}={}) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw fail(400, 'Cadastro inválido.');
   const d = { nome:text(b.nome,'nome'), cpf:cpf(b.cpf), telefone:phone(b.telefone), email:text(b.email,'e-mail',254), nascimento:adult(b.nascimento) };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail(400,'E-mail Inválido.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail(400,'E-mail inválido.');
   if (typeof b.senha !== 'string' || b.senha.length < 12 || b.senha.length > 128) throw fail(400,'Use uma Senha de 12 a 128 caracteres.');
   d.senha=b.senha; d.marca=text(b.marca,'Marca do Veículo',100); d.modelo=text(b.modelo,'modelo',100);
   if (!['bike_comum','bike_sem_acelerador','bike_com_acelerador','bike_esportiva_alto_custo','bike_triciclo_comum','bike_triciclo_especial','patinete','monociclo','patinete_comum','patinete_eletrico','monociclo_comum','monociclo_eletrico'].includes(d.modelo)) throw fail(400,'Modelo inválido.');
@@ -65,9 +65,9 @@ function validateRegistration(b,{permitirTipoLegado=false}={}) {
   if(!(permitirTipoLegado&&d.tipo_identificacao===null)&&!['chassi','serie','placa'].includes(d.tipo_identificacao))throw fail(400,'Selecione Chassi, Série ou Placa para identificar o número do veículo.');
   if(d.origem_sem_nota!==null&&!['doacao','presente'].includes(d.origem_sem_nota))throw fail(400,'Selecione doação ou presente.');
   d.nota_fiscal=text(b.nota_fiscal,'nota fiscal',100,!d.origem_sem_nota);
-  if(d.origem_sem_nota&&d.nota_fiscal)throw fail(400,'Informe a Nota Fiscal ou escolha Doação/Presente, não ambos.'); d.ano=text(b.ano,'ano',4);
-  if (!/^\d{4}$/.test(d.ano) || +d.ano < 1900 || +d.ano > new Date().getUTCFullYear()+1) throw fail(400,'Ano de Fabricação Inválido.');
-  if (!['novo','usado'].includes(b.estado_conservacao)) throw fail(400,'Selecione o Estado de Conservação.');
+  if(d.origem_sem_nota&&d.nota_fiscal)throw fail(400,'Informe a nota fiscal ou escolha doação/presente, não ambos.'); d.ano=text(b.ano,'ano',4);
+  if (!/^\d{4}$/.test(d.ano) || +d.ano < 1900 || +d.ano > new Date().getUTCFullYear()+1) throw fail(400,'Ano de fabricação inválido.');
+  if (!['novo','usado'].includes(b.estado_conservacao)) throw fail(400,'Selecione o estado de conservação.');
   d.estado_conservacao=b.estado_conservacao;
   if (b.cadastro_anterior !== 'Não') throw fail(409,'Veículo com Cadastro Anterior: procure o Antigo Proprietário para que faça a  Transferência Legal do Veículo.');
   if (!['1','2','3'].includes(b.combo)) throw fail(400,'Selecione um Plano.');
@@ -186,7 +186,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     resetTasks.add(task);task.finally(()=>resetTasks.delete(task));
   }));
   app.post('/api/senha/solicitar',wrap(async(req,res)=>{
-    if(!sendResetEmail)throw fail(503,'A Recuperação por e-mail ainda não está Disponível. Tente Novamente mais Tarde.');
+    if(!sendResetEmail)throw fail(503,'A Recuperação por e-mail ainda não está Disponível. Tente novamente mais tarde.');
     const telefone=phone(req.body.telefone),email=text(req.body.email,'e-mail',254).toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Informe um e-mail Válido.');
     const key=digest('recuperacao:'+telefone);
@@ -382,7 +382,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     await admin(req);
     if(!/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(adminSenhaHash)||!await verifyPassword(req.body?.senha,adminSenhaHash))throw fail(401,'Confirme sua senha de entrada no painel.');
     if(!sendRenewalEmail||!mailFrom)throw fail(409,'O serviço de e-mail não está configurado.');
-    const email=text(req.body?.email,'e-mail',254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Confira o e-mail de Destino.');
+    const email=text(req.body?.email,'e-mail',254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Confira o e-mail de destino.');
     const plano=Number(req.body?.plano);if(![1,2,3].includes(plano))throw fail(400,'Selecione um plano.');
     const p=(await financeiro.planos(db)).find(p=>p.id===plano);
     const chave=digest('teste-email-renovacao:'+adminLogin);

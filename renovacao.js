@@ -12,15 +12,15 @@ async function carregarRenovacao(automatica=false){
   document.getElementById('renovacao-pendente').hidden=!pendente;document.getElementById('renovacao-concluida').hidden=!concluida;document.getElementById('renovacao-acesso').hidden=pendente||concluida;
   if(p.disponivel&&p.status!=='PAGO'){
    document.getElementById('renovacao-pendente').hidden=false;
-   msg.textContent=d.vencido?'Cartão Vencido. Renove para Atualizar a Validade.':'renovação disponível nos 30 dias anteriores ao Vencimento.';
+   msg.textContent=d.vencido?'Cartão vencido. Renove para atualizar a validade.':'renovação disponível nos 30 dias anteriores ao vencimento.';
    document.getElementById('renovacao-valor').textContent='Valor da renovação: '+(p.centavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+(p.status==='EXPIRADO'?'. Cobrança expirada; entre em contato com a CADMIV.':'');
    document.getElementById('gerar-renovacao').hidden=p.status!=='DISPONIVEL';document.getElementById('gerar-renovacao').disabled=emitindoRenovacao;
    document.getElementById('renovacao-qr').hidden=p.status!=='AGUARDANDO'||p.simulado;
    if(p.copia_cola&&!p.simulado){document.getElementById('renovacao-copia').value=p.copia_cola;document.getElementById('renovacao-imagem').src=p.imagem;}
-   if(p.status==='AGUARDANDO')msg.textContent='Aguardando a Confirmação do Pagamento da Renovação.';
+   if(p.status==='AGUARDANDO')msg.textContent='Aguardando a confirmação do pagamento da renovação.';
    if(p.simulado)msg.textContent+=' Ambiente de homologação (teste).';
   }else if(d.renovacao_confirmada){document.getElementById('renovacao-concluida').hidden=false;msg.textContent='Renovação confirmada. Válido até '+new Date(d.valido_ate).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})+'.';}
-  else{msg.textContent=d.status==='DESATIVADO'?'Cadastro Desativado.':d.vencido?'A Renovação está Temporariamente Indisponível.':'A Renovação será Disponibilizada nos 30 dias anteriores ao Vencimento. Antes disso, utilize sua Área do Cliente.';document.getElementById('renovacao-acesso').hidden=false;}
+  else{msg.textContent=d.status==='DESATIVADO'?'Cadastro desativado.':d.vencido?'A Renovação está temporariamente indisponível.':'A Renovação será disponibilizada nos 30 dias anteriores ao Vencimento. Antes disso, utilize sua Área do Cliente.';document.getElementById('renovacao-acesso').hidden=false;}
   if(!automatica)feedback.textContent='Situação Conferida às '+new Date().toLocaleTimeString('pt-BR')+'.';
  }catch(e){feedback.textContent=e.message;}
  finally{consultandoRenovacao=false;}

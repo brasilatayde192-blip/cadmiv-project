@@ -20,7 +20,7 @@ async function registrarCobranca(db,{clienteId,provedor,referencia,centavosAceit
   const existing=await c.query('SELECT * FROM cadmiv_cobrancas WHERE cliente_id=$1 AND finalidade=$2 AND ciclo=$3',[clienteId,finalidade,ciclo]);
   if(existing.rows.length){
    const old=existing.rows[0];
-   if(old.provedor!==provedor||old.referencia!==referencia)throw fail(409,'O Cadastro já possui uma Cobrança.');
+   if(old.provedor!==provedor||old.referencia!==referencia)throw fail(409,'O cadastro já possui uma cobrança.');
    if(centavosAceitos!==undefined&&old.centavos!==centavosAceitos)throw fail(409,'O valor mudou. Confira o valor antes de gerar o Pix.');
    await c.query('COMMIT');return old;
   }
@@ -36,18 +36,18 @@ async function registrarCobranca(db,{clienteId,provedor,referencia,centavosAceit
 // O adaptador precisa autenticar a notificação E consultar a transação no banco antes de chamar.
 // Recibo/foto, clique do cliente, status ATIVO e retorno do navegador não são confirmação.
 async function confirmarPagamentoVerificado(db,{provedor,referencia,transacao,centavos,moeda,status,pagoEm}){
- if(status!=='CONFIRMADO'||moeda!=='BRL'||!Number.isSafeInteger(centavos)||centavos<=0||typeof transacao!=='string'||!transacao||transacao.length>200||!Number.isFinite(Date.parse(pagoEm))||Date.parse(pagoEm)>Date.now()+60000)throw fail(400,'Confirmação de Pagamento Inválida.');
+ if(status!=='CONFIRMADO'||moeda!=='BRL'||!Number.isSafeInteger(centavos)||centavos<=0||typeof transacao!=='string'||!transacao||transacao.length>200||!Number.isFinite(Date.parse(pagoEm))||Date.parse(pagoEm)>Date.now()+60000)throw fail(400,'Confirmação de pagamento inválida.');
  const c=await db.connect();
  try{
   await c.query('BEGIN');
   const {rows}=await c.query('SELECT * FROM cadmiv_cobrancas WHERE provedor=$1 AND referencia=$2 FOR UPDATE',[provedor,referencia]);
-  if(!rows.length)throw fail(404,'Cobrança Desconhecida.');
+  if(!rows.length)throw fail(404,'Cobrança desconhecida.');
   const charge=rows[0];
-  if(charge.centavos!==centavos)throw fail(409,'Valor recebido diferente do Valor da Cobrança.');
-  if(Date.parse(pagoEm)<Date.parse(charge.criado_em)-60000)throw fail(409,'Pagamento Anterior à Cobrança.');
+  if(charge.centavos!==centavos)throw fail(409,'Valor recebido diferente do valor da cobrança.');
+  if(Date.parse(pagoEm)<Date.parse(charge.criado_em)-60000)throw fail(409,'Pagamento anterior à cobrança.');
   const old=await c.query('SELECT * FROM cadmiv_recebimentos WHERE cobranca_id=$1',[charge.id]);
   if(old.rows.length){
-   if(old.rows[0].provedor!==provedor||old.rows[0].transacao!==transacao)throw fail(409,'A cobrança já tem outro Recebimento.');
+   if(old.rows[0].provedor!==provedor||old.rows[0].transacao!==transacao)throw fail(409,'A cobrança já tem outro recebimento.');
    await c.query('COMMIT');return {registrado:false,duplicado:true};
   }
   await c.query('INSERT INTO cadmiv_recebimentos(cobranca_id,provedor,transacao,pago_em) VALUES($1,$2,$3,$4)',[charge.id,provedor,transacao,pagoEm]);
@@ -74,4 +74,4 @@ async function resumo(db,agora=new Date()){
  (SELECT coalesce(json_agg(x),'[]') FROM (SELECT uf,count(*)::int AS quantidade FROM pagos,periodo WHERE date_trunc('month',pagos.local)=date_trunc('month',periodo.local) GROUP BY uf ORDER BY quantidade DESC,uf) x) AS por_uf`,[agora.toISOString()]);
  return {...rows[0],planos:await planos(db),atualizado_em:agora.toISOString(),fuso:'America/Sao_Paulo',pix_disponivel:false};
 }
-module.exports={Planos,registrarCobranca,confirmarPagamentoVerificado,resumo};
+module.exports={planos,registrarCobranca,confirmarPagamentoVerificado,resumo};
