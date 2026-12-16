@@ -406,7 +406,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     }await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
     res.json({planos:await financeiro.planos(db)});
   }));
-  for(const file of ['painel.html','painel.js'])app.get('/'+file,wrap(async(req,res)=>{await admin(req);res.sendFile(path.join(__dirname,file));}));
+  for(const file of ['painel.html','painel.js','DEMONSTRACAO-RENOVACAO.html'])app.get('/'+file,wrap(async(req,res)=>{await admin(req);res.sendFile(path.join(__dirname,file));}));
   app.get('/precos.js',(req,res)=>res.sendFile(path.join(__dirname,'precos.js')));
   app.use((req,res)=>res.status(404).json({erro:'Página não encontrada.'}));
   app.use((err,req,res,next)=>{
