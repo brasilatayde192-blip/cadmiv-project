@@ -1,34 +1,59 @@
 'use strict';
+const el=id=>document.getElementById(id);
 const dinheiro=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)/100);
-let carregando=false,precosInicializados=false;
-function linhas(id,rows){const body=document.getElementById(id);body.replaceChildren();for(const cells of rows){const tr=document.createElement('tr');for(const value of cells){const td=document.createElement('td');td.textContent=value;tr.append(td);}body.append(tr);}}
-async function atualizar(){
- if(carregando)return;carregando=true;
- try{
-  const r=await fetch('/api/admin/financeiro',{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.erro||'Não foi possível carregar.');
-  document.getElementById('hoje-total').textContent=d.hoje;
-  document.getElementById('mes-total').textContent=d.mes;
-  document.getElementById('receita-total').textContent=dinheiro(d.receita);
-  document.getElementById('pix-aviso').textContent=d.pix_disponivel
-   ?'Os recebimentos aparecem após a confirmação do Banco Efí.'
-   :'As cobranças Pix estão desativadas neste servidor.';
-  linhas('planos',d.planos.map(p=>{const venda=d.por_plano.find(v=>v.plano===p.id);return [p.nome,dinheiro(p.centavos),venda?.quantidade||0,dinheiro(venda?.centavos||0)];}));
-  linhas('estados',d.por_uf.length?d.por_uf.map(u=>[u.uf,u.quantidade,(100*u.quantidade/d.mes).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%']):[['Sem recebimentos neste mês','0','—']]);
-  if(!precosInicializados){for(const p of d.planos){document.getElementById('preco'+p.id).value=(p.centavos/100).toFixed(2).replace('.',',');document.getElementById('renovacao'+p.id).value=p.renovacao_centavos==null?'':(p.renovacao_centavos/100).toFixed(2).replace('.',',');}precosInicializados=true;}
-  document.getElementById('estado').textContent='Atualizado em '+new Date(d.atualizado_em).toLocaleString('pt-BR',{timeZone:d.fuso})+' (Brasília).';
- }catch(e){document.getElementById('estado').textContent=e.message+' Os números anteriores, se exibidos, não foram atualizados.';}finally{carregando=false;}
+const fuso='America/Sao_Paulo';
+function mesAtual(){const partes=new Intl.DateTimeFormat('pt-BR',{timeZone:fuso,year:'numeric',month:'2-digit'}).formatToParts(new Date());return partes.find(p=>p.type==='year').value+'-'+partes.find(p=>p.type==='month').value;}
+let alvo={periodo:mesAtual(),pagina:1},exibido=null,precosInicializados=false,requisicao=0,controle=null,salvando=false;
+function selecionar(periodo){const [ano,mes]=periodo.split('-');if(![...el('ano').options].some(o=>o.value===ano))el('ano').add(new Option(ano,ano));el('ano').value=ano;el('mes').value=String(Number(mes));}
+for(let ano=Number(mesAtual().slice(0,4))+1;ano>=1900;ano--)el('ano').add(new Option(String(ano),String(ano)));
+selecionar(alvo.periodo);
+function linhas(id,rows){const body=el(id);body.replaceChildren();for(const cells of rows){const tr=document.createElement('tr');for(const value of cells){const td=document.createElement('td');td.textContent=value;tr.append(td);}body.append(tr);}}
+function paginaDisponivel(){el('historico-anterior').disabled=!exibido||exibido.historico_pagina<=1;el('historico-proxima').disabled=!exibido||exibido.historico_pagina*exibido.historico_por_pagina>=exibido.historico_total;}
+function mostrar(d){
+ const [ano,mes]=d.periodo.split('-').map(Number),data=new Date(Date.UTC(ano,mes-1,15,12)),nome=data.toLocaleDateString('pt-BR',{timeZone:fuso,month:'long'}),titulo=nome[0].toUpperCase()+nome.slice(1)+' de '+ano,dias=new Date(Date.UTC(ano,mes,0)).getUTCDate();
+ el('periodo-cabecalho').textContent=titulo;el('periodo-planos').textContent=titulo;el('intervalo').textContent='01 a '+dias+' de '+nome+' de '+ano;
+ el('hoje-total').textContent=d.hoje;el('mes-total').textContent=d.mes;el('receita-total').textContent=dinheiro(d.receita);
+ el('total-quantidade').textContent=d.mes;el('total-valor').textContent=dinheiro(d.receita);
+ el('pix-aviso').textContent=d.pix_disponivel?'Os recebimentos aparecem após a confirmação do Banco Efí.':'As cobranças Pix estão Desativadas neste servidor.';
+ linhas('planos',d.planos.map(p=>{const venda=d.por_plano.find(v=>v.plano===p.id);return[p.nome,dinheiro(p.centavos),venda?.quantidade||0,dinheiro(venda?.centavos||0)];}));
+ // A tabela conserva as quantidades e porcentagens da distribuição anterior.
+ el('estados').replaceChildren();const tabela=document.createElement('table'),cabecalho=document.createElement('thead'),corpo=document.createElement('tbody');corpo.id='estados-linhas';cabecalho.innerHTML='<tr><th>Estado (UF)</th><th>Titulares</th><th>Participação</th></tr>';tabela.append(cabecalho,corpo);const rolagem=document.createElement('div');rolagem.className='table-wrap';rolagem.append(tabela);el('estados').append(rolagem);
+ linhas('estados-linhas',d.por_uf.length?d.por_uf.map(u=>[u.uf,u.quantidade,(d.mes?100*u.quantidade/d.mes:0).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%']):[['Sem Recebimentos neste Período','0','—']]);
+ linhas('historico',d.historico.length?d.historico.map(h=>[new Date(h.pago_em).toLocaleString('pt-BR',{timeZone:fuso}),[d.planos.find(p=>p.id===h.plano)?.nome||'Plano '+h.plano,h.finalidade==='renovacao'?'Renovação':'Adesão'].join(' · '),h.uf||'Não informado',dinheiro(h.centavos)]):[['Nenhum recebimento neste período.','—','—','—']]);
+ el('historico-pagina').textContent=d.historico_total?'Página '+d.historico_pagina+' de '+Math.ceil(d.historico_total/d.historico_por_pagina)+' · '+d.historico_total+' recebimentos':'Nenhum recebimento neste período.';
+ if(!precosInicializados){for(const p of d.planos){el('preco'+p.id).value=(p.centavos/100).toFixed(2).replace('.',',');el('renovacao'+p.id).value=p.renovacao_centavos==null?'':(p.renovacao_centavos/100).toFixed(2).replace('.',',');}precosInicializados=true;}
+ exibido=d;
+ el('estado').textContent='Atualizado em '+new Date(d.atualizado_em).toLocaleString('pt-BR',{timeZone:fuso})+' (Brasília). Período exibido: '+titulo+'.';
 }
-document.getElementById('precos').addEventListener('submit',async e=>{
- e.preventDefault();const message=document.getElementById('precos-estado'),button=e.target.querySelector('button');
+async function atualizar({substituir=false}={}){
+ if(controle&&!substituir)return;
+ if(controle)controle.abort();
+ const atual=++requisicao,abortador=new AbortController(),consulta={...alvo};controle=abortador;
+ el('estado').textContent='Consultando o período solicitado...';el('historico-anterior').disabled=true;el('historico-proxima').disabled=true;
  try{
-  function lerPreco(id,opcional=false){const value=document.getElementById(id).value.trim();if(opcional&&value==='')return null;if(!/^\d{1,7}([,.]\d{1,2})?$/.test(value))throw Error('Use apenas o valor, como 24,99.');const n=Math.round(Number(value.replace(',','.'))*100);if(n<1||n>100000000)throw Error('Confira os preços.');return n;}
+  const parametros=new URLSearchParams({periodo:consulta.periodo,pagina:String(consulta.pagina)});
+  const r=await fetch('/api/admin/financeiro?'+parametros,{cache:'no-store',signal:abortador.signal}),d=await r.json();
+  if(atual!==requisicao)return;
+  if(!r.ok)throw Error(d.erro||'Não foi possível carregar.');
+  // A exclusão de registros em outra sessão pode esvaziar a última página.
+  if(d.historico_total>0&&d.historico_pagina>Math.ceil(d.historico_total/d.historico_por_pagina)){alvo.pagina=Math.ceil(d.historico_total/d.historico_por_pagina);controle=null;return atualizar();}
+  mostrar(d);
+ }catch(e){if(atual===requisicao&&e.name!=='AbortError')el('estado').textContent=e.message+' A Consulta Solicitada não foi Concluída. Os números anteriores, se exibidos, não foram Atualizados; confira o Período acima.';}
+ finally{if(atual===requisicao){controle=null;paginaDisponivel();}}
+}
+el('filtro-periodo').addEventListener('submit',e=>{e.preventDefault();alvo={periodo:el('ano').value+'-'+el('mes').value.padStart(2,'0'),pagina:1};atualizar({substituir:true});});
+el('voltar-mes-atual').addEventListener('click',()=>{alvo={periodo:mesAtual(),pagina:1};selecionar(alvo.periodo);atualizar({substituir:true});});
+for(const [id,passo]of [['historico-anterior',-1],['historico-proxima',1]])el(id).addEventListener('click',()=>{if(!exibido)return;alvo={periodo:exibido.periodo,pagina:exibido.historico_pagina+passo};atualizar({substituir:true});});
+el('precos').addEventListener('submit',async e=>{
+ e.preventDefault();if(salvando)return;const message=el('precos-estado'),button=e.target.querySelector('button');
+ try{
+  function lerPreco(id,opcional=false){const value=el(id).value.trim();if(opcional&&value==='')return null;if(!/^\d{1,7}([,.]\d{1,2})?$/.test(value))throw Error('Use apenas o valor, como 24,99.');const n=Math.round(Number(value.replace(',','.'))*100);if(n<1||n>100000000)throw Error('Confira os preços.');return n;}
   const centavos=[1,2,3].map(i=>lerPreco('preco'+i)),renovacao_centavos=[1,2,3].map(i=>lerPreco('renovacao'+i,true));
-  button.disabled=true;const r=await fetch('/api/admin/planos',{method:'PUT',headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:JSON.stringify({centavos,renovacao_centavos})});const d=await r.json();if(!r.ok)throw Error(d.erro||'Não foi possível salvar.');message.textContent='Preços atuais e de renovação salvos. Cobranças e recebimentos anteriores preservados.';await atualizar();
- }catch(e){message.textContent=e.message;}finally{button.disabled=false;}
+  salvando=true;button.disabled=true;
+  const r=await fetch('/api/admin/planos',{method:'PUT',headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:JSON.stringify({centavos,renovacao_centavos})}),d=await r.json();
+  if(!r.ok)throw Error(d.erro||'Não foi possível Salvar.');
+  message.textContent='Preços Atuais e de Renovação Salvos. Cobranças e Recebimentos anteriores Preservados.';await atualizar({substituir:true});
+ }catch(e){message.textContent=e.message;}finally{salvando=false;button.disabled=false;}
 });
-document.getElementById('atualizar').addEventListener('click',atualizar);atualizar();setInterval(()=>{if(!document.hidden)atualizar();},30000);
-
-document.getElementById('teste-email-renovacao')?.addEventListener('submit',async e=>{
- e.preventDefault();const botao=e.target.querySelector('button[type=submit]'),senha=document.getElementById('teste-email-senha'),mensagem=document.getElementById('teste-email-estado');if(botao.disabled)return;botao.disabled=true;mensagem.textContent='Enviando teste...';
- try{const r=await fetch('/api/admin/testar-email-renovacao',{method:'POST',headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:JSON.stringify({email:document.getElementById('teste-email-destino').value.trim(),plano:Number(document.getElementById('teste-email-plano').value),senha:senha.value})});const d=await r.json();if(!r.ok)throw Error(d.erro||'Não foi possível enviar.');mensagem.textContent=d.mensagem;}catch(erro){mensagem.textContent=erro.message;}finally{senha.value='';senha.type='password';const olho=e.target.querySelector('[data-mostrar-senha]');olho.textContent='🙈';olho.setAttribute('aria-label','Mostrar senha');olho.setAttribute('aria-pressed','false');botao.disabled=false;}
-});
+el('atualizar').addEventListener('click',()=>atualizar({substituir:true}));
+atualizar();setInterval(()=>{if(!document.hidden)atualizar();},30000);

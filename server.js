@@ -62,12 +62,12 @@ function validateRegistration(b,{permitirTipoLegado=false}={}) {
   if (!['bike_comum','bike_sem_acelerador','bike_com_acelerador','bike_esportiva_alto_custo','bike_triciclo_comum','bike_triciclo_especial','patinete','monociclo','patinete_comum','patinete_eletrico','monociclo_comum','monociclo_eletrico'].includes(d.modelo)) throw fail(400,'Modelo inválido.');
   d.chassi=normalizeChassi(b.chassi); d.cor=text(b.cor,'cor',80); d.origem_sem_nota=b.origem_sem_nota||null;
   d.tipo_identificacao=b.tipo_identificacao??null;
-  if(!(permitirTipoLegado&&d.tipo_identificacao===null)&&!['chassi','serie','placa'].includes(d.tipo_identificacao))throw fail(400,'Selecione Chassi, Série ou Placa para identificar o número do veículo.');
-  if(d.origem_sem_nota!==null&&!['doacao','presente'].includes(d.origem_sem_nota))throw fail(400,'Selecione doação ou presente.');
+  if(!(permitirTipoLegado&&d.tipo_identificacao===null)&&!['chassi','serie','placa'].includes(d.tipo_identificacao))throw fail(400,'Selecione Chassi, Série ou Placa para Identificar o Número do Veículo.');
+  if(d.origem_sem_nota!==null&&!['doacao','presente'].includes(d.origem_sem_nota))throw fail(400,'Selecione Doação ou Presente.');
   d.nota_fiscal=text(b.nota_fiscal,'nota fiscal',100,!d.origem_sem_nota);
-  if(d.origem_sem_nota&&d.nota_fiscal)throw fail(400,'Informe a nota fiscal ou escolha doação/presente, não ambos.'); d.ano=text(b.ano,'ano',4);
-  if (!/^\d{4}$/.test(d.ano) || +d.ano < 1900 || +d.ano > new Date().getUTCFullYear()+1) throw fail(400,'Ano de fabricação inválido.');
-  if (!['novo','usado'].includes(b.estado_conservacao)) throw fail(400,'Selecione o estado de conservação.');
+  if(d.origem_sem_nota&&d.nota_fiscal)throw fail(400,'Informe a Nota Fiscal ou escolha Doação/Presente, não ambos.'); d.ano=text(b.ano,'ano',4);
+  if (!/^\d{4}$/.test(d.ano) || +d.ano < 1900 || +d.ano > new Date().getUTCFullYear()+1) throw fail(400,'Ano de Fabricação Inválido.');
+  if (!['novo','usado'].includes(b.estado_conservacao)) throw fail(400,'Selecione o Estado de Conservação.');
   d.estado_conservacao=b.estado_conservacao;
   if (b.cadastro_anterior !== 'Não') throw fail(409,'Veículo com Cadastro Anterior: procure o Antigo Proprietário para que faça a  Transferência Legal do Veículo.');
   if (!['1','2','3'].includes(b.combo)) throw fail(400,'Selecione um Plano.');
@@ -335,7 +335,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       const vehicle=await c.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
       const v=vehicle.rows[0];
       if(!v||!['ATIVO','ROUBO','ADORMECIDO'].includes(v.status))throw fail(409,'O Cadastro não está Ativo para Acionar o Alerta de Furto ou Roubo.');
-      if(vigencia(v).vencido)throw fail(409,'Seu Cartão Digital está Vencido. Acesse Fazer Renovação do Cartão Digital na página de Acesso.');
+      if(vigencia(v).vencido)throw fail(409,'Seu Cartão Digital Cadmiv está Vencido. Acesse, Fazer Renovação do Cartão Digital Cadmiv na página de Acesso.');
       await c.query("UPDATE cadmiv_veiculos SET status='ROUBO' WHERE cliente_id=$1",[id]);
       await c.query('COMMIT');res.json({status:'ROUBO'});
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
@@ -375,25 +375,11 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   const acessoAdmin=require('./admin')(app,db,{wrap,production,verifyPassword,phone,text,login:adminLogin,senhaHash:adminSenhaHash,consultaHash:adminConsultaHash});
   async function admin(req){
     if(acessoAdmin.habilitado)return acessoAdmin.autenticar(req);
-    if(!adminClienteId)throw fail(403,'Painel privado: administrador ainda não configurado.');
+    if(!adminClienteId)throw fail(403,'Painel Privado: Administrador ainda não Configurado.');
     if(await current(req)!==adminClienteId)throw fail(403,'Acesso Restrito ao Administrador.');
   }
-  app.post('/api/admin/testar-email-renovacao',wrap(async(req,res)=>{
-    await admin(req);
-    if(!/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(adminSenhaHash)||!await verifyPassword(req.body?.senha,adminSenhaHash))throw fail(401,'Confirme sua senha de entrada no painel.');
-    if(!sendRenewalEmail||!mailFrom)throw fail(409,'O serviço de e-mail não está configurado.');
-    const email=text(req.body?.email,'e-mail',254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Confira o e-mail de destino.');
-    const plano=Number(req.body?.plano);if(![1,2,3].includes(plano))throw fail(400,'Selecione um plano.');
-    const p=(await financeiro.planos(db)).find(p=>p.id===plano);
-    const chave=digest('teste-email-renovacao:'+adminLogin);
-    const limite=await db.query(`INSERT INTO cadmiv_limites(chave,quantidade,expira) VALUES($1,1,now()+interval '1 hour') ON CONFLICT(chave) DO UPDATE SET quantidade=CASE WHEN cadmiv_limites.expira<now() THEN 1 ELSE cadmiv_limites.quantidade+1 END,expira=CASE WHEN cadmiv_limites.expira<now() THEN now()+interval '1 hour' ELSE cadmiv_limites.expira END RETURNING quantidade`,[chave]);
-    if(limite.rows[0].quantidade>3)throw fail(429,'Limite de Três Testes por Hora. Confira sua caixa de entrada e o spam.');
-    const payload=require('./lembretes').montarLembrete({email,renovacao_centavos:p.renovacao_centavos},{tipo:'aviso',valido_ate:new Date(Date.now()+30*86400000).toISOString()},{from:mailFrom,origin,teste:true});
-    try{await sendRenewalEmail({payload,key:'teste-renovacao-'+crypto.randomUUID()});}catch(cause){throw Object.assign(fail(502,'Não foi possível confirmar o envio. Confira sua caixa de entrada antes de tentar novamente.'),{code:'CADMIV_EMAIL_ENVIO',emailStatus:cause?.emailStatus,emailType:cause?.emailType,emailFailure:cause?.emailFailure});}
-    res.json({mensagem:'O serviço de e-mail aceitou o envio do teste. Confira sua caixa de entrada e o spam; a entrega ainda precisa ser confirmada.'});
-  }));
   app.get('/api/planos',wrap(async(req,res)=>res.json({planos:await financeiro.planos(db)})));
-  app.get('/api/admin/financeiro',wrap(async(req,res)=>{await admin(req);res.json({...await financeiro.resumo(db),pix_disponivel:Boolean(pix)});}));
+  app.get('/api/admin/financeiro',wrap(async(req,res)=>{await admin(req);res.json({...await financeiro.resumo(db,new Date(),{periodo:req.query.periodo,pagina:req.query.pagina}),pix_disponivel:Boolean(pix)});}));
   app.put('/api/admin/planos',wrap(async(req,res)=>{
     await admin(req);
     const values=req.body?.centavos;
@@ -406,26 +392,14 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     }await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
     res.json({planos:await financeiro.planos(db)});
   }));
-  for(const file of ['painel.html','painel.js','DEMONSTRACAO-RENOVACAO.html'])app.get('/'+file,wrap(async(req,res)=>{await admin(req);res.sendFile(path.join(__dirname,file));}));
+  for(const file of ['painel.html','painel.js'])app.get('/'+file,wrap(async(req,res)=>{await admin(req);res.sendFile(path.join(__dirname,file));}));
   app.get('/precos.js',(req,res)=>res.sendFile(path.join(__dirname,'precos.js')));
   app.use((req,res)=>res.status(404).json({erro:'Página não encontrada.'}));
   app.use((err,req,res,next)=>{
-    if(err.code==='23505')return res.status(409).json({erro:err.constraint==='cadmiv_veiculos_chassi_unique'?'Este identificador (chassi, número de série ou placa) já está cadastrado no CADMIV. Não é permitido criar outro Cadastro para este Veículo.':'Já existe Cadastro com estes Dados. Use o Acesso de Cliente Cadastrado.'});
+    if(err.code==='23505')return res.status(409).json({erro:err.constraint==='cadmiv_veiculos_chassi_unique'?'Este Identificador (Chassi, Número de Série ou Placa) já está Cadastrado na Plataforma CADMIV. Não é permitido criar outro Cadastro para este Veículo.':'Já existe Cadastro com estes Dados. Use o Acesso de Cliente Cadastrado.'});
     const status=err.status||503;
     if(status>=500){
       console.error('Falha na operação CADMIV:',err.code||'INTERNAL');
-      if(req.path==='/api/admin/testar-email-renovacao'){
-        // Somente categorias conhecidas e localização no código; nunca dados do pedido ou mensagem do provedor.
-        const fases=['RESPOSTA_RESEND','TEMPO_ESGOTADO','CONEXAO'];
-        const tipos=['validation_error','missing_api_key','invalid_api_key','restricted_api_key','rate_limit_exceeded','daily_quota_exceeded','monthly_quota_exceeded','application_error','internal_server_error'];
-        const nomes=['TypeError','ReferenceError','RangeError','SyntaxError','Error','AbortError','TimeoutError'];
-        const locais=String(err.stack||'').split('\n').slice(1).map(linha=>linha.match(/(?:^|[\\/])(email|lembretes|financeiro|server)\.js:(\d+):(\d+)/)).filter(Boolean).slice(0,5).map(m=>m[1]+'.js:'+m[2]+':'+m[3]);
-        console.error('CADMIV teste de e-mail diagnóstico:',
-          'Falha='+(fases.includes(err.emailFailure)?err.emailFailure:'OPERACAO_INTERNA'),
-          'HTTP='+(Number.isInteger(err.emailStatus)&&err.emailStatus>=100&&err.emailStatus<=599?err.emailStatus:'NA'),
-          'Categoria='+(tipos.includes(err.emailType)?err.emailType:'NA'),
-          'Tipo='+(nomes.includes(err.name)?err.name:'Erro'),'Local='+locais.join(','));
-      }
       if(req.path==='/api/me/pix'||req.path==='/api/me/renovacao'){
         const tipos=['TypeError','ReferenceError','RangeError','SyntaxError','Error','AbortError'];
         const tipo=tipos.includes(err.name)?err.name:'Erro';
@@ -436,7 +410,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
         console.error('CADMIV Pix diagnóstico:',tipo,'Local='+locais.join(','));
       }
     }
-    res.status(status).json({erro:status>=500?(req.path==='/api/admin/testar-email-renovacao'?'Não foi possível confirmar o envio do teste. Confira sua caixa de entrada antes de repetir. O diagnóstico foi registrado nos Logs do Render.':'Serviço temporariamente indisponível. Tente novamente.'):status===413?'Formulário muito Grande.':err.type==='entity.parse.failed'?'JSON inválido.':err.message});
+    res.status(status).json({erro:status>=500?'Serviço Temporariamente Indisponível. Tente Novamente.':status===413?'Formulário muito Grande.':err.type==='entity.parse.failed'?'JSON inválido.':err.message});
   });return app;
 }
 async function start(){
@@ -455,7 +429,7 @@ async function start(){
   async function consultarPix(){
     if(consultando)return;
     consultando=true;
-    try{await pix.conciliar();}catch{console.error('CADMIV: falha na fila de consultas Pix.');}
+    try{await pix.conciliar();}catch{console.error('CADMIV: falha na fila de Consultas Pix.');}
     finally{consultando=false;}
   }
   const pixTimer=pix?setInterval(consultarPix,15000):null;
