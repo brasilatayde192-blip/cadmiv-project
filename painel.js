@@ -2,22 +2,26 @@
 const el=id=>document.getElementById(id);
 const dinheiro=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)/100);
 const fuso='America/Sao_Paulo';
+const formatoHora=new Intl.DateTimeFormat('pt-BR',{timeZone:fuso,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function atualizarRelogio(){const relogio=el('relogio-brasilia');if(!relogio)return;const agora=new Date();relogio.textContent=formatoHora.format(agora);relogio.dateTime=agora.toISOString();}
+atualizarRelogio();setInterval(atualizarRelogio,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)atualizarRelogio();});
 function mesAtual(){const partes=new Intl.DateTimeFormat('pt-BR',{timeZone:fuso,year:'numeric',month:'2-digit'}).formatToParts(new Date());return partes.find(p=>p.type==='year').value+'-'+partes.find(p=>p.type==='month').value;}
 let alvo={periodo:mesAtual(),pagina:1},exibido=null,precosInicializados=false,requisicao=0,controle=null,salvando=false;
 function selecionar(periodo){const [ano,mes]=periodo.split('-');if(![...el('ano').options].some(o=>o.value===ano))el('ano').add(new Option(ano,ano));el('ano').value=ano;el('mes').value=String(Number(mes));}
-for(let ano=Number(mesAtual().slice(0,4))+1;ano>=1900;ano--)el('ano').add(new Option(String(ano),String(ano)));
+for(let ano=2026;ano<=2040;ano++){if(![...el('ano').options].some(opcao=>opcao.value===String(ano)))el('ano').add(new Option(String(ano),String(ano)));}
 selecionar(alvo.periodo);
 function linhas(id,rows){const body=el(id);body.replaceChildren();for(const cells of rows){const tr=document.createElement('tr');for(const value of cells){const td=document.createElement('td');td.textContent=value;tr.append(td);}body.append(tr);}}
 function paginaDisponivel(){el('historico-anterior').disabled=!exibido||exibido.historico_pagina<=1;el('historico-proxima').disabled=!exibido||exibido.historico_pagina*exibido.historico_por_pagina>=exibido.historico_total;}
 function mostrar(d){
  const [ano,mes]=d.periodo.split('-').map(Number),data=new Date(Date.UTC(ano,mes-1,15,12)),nome=data.toLocaleDateString('pt-BR',{timeZone:fuso,month:'long'}),titulo=nome[0].toUpperCase()+nome.slice(1)+' de '+ano,dias=new Date(Date.UTC(ano,mes,0)).getUTCDate();
- el('periodo-cabecalho').textContent=titulo;el('periodo-planos').textContent=titulo;el('intervalo').textContent='01 a '+dias+' de '+nome+' de '+ano;
+ el('periodo-cabecalho').textContent=titulo;el('periodo-planos').textContent=titulo;el('intervalo').textContent='01 a '+dias+' de '+nome[0].toUpperCase()+nome.slice(1)+' de '+ano;
  el('hoje-total').textContent=d.hoje;el('mes-total').textContent=d.mes;el('receita-total').textContent=dinheiro(d.receita);
  el('total-quantidade').textContent=d.mes;el('total-valor').textContent=dinheiro(d.receita);
  el('pix-aviso').textContent=d.pix_disponivel?'Os recebimentos aparecem após a confirmação do Banco Efí.':'As cobranças Pix estão Desativadas neste servidor.';
  linhas('planos',d.planos.map(p=>{const venda=d.por_plano.find(v=>v.plano===p.id);return[p.nome,dinheiro(p.centavos),venda?.quantidade||0,dinheiro(venda?.centavos||0)];}));
  // A tabela conserva as quantidades e porcentagens da distribuição anterior.
- el('estados').replaceChildren();const tabela=document.createElement('table'),cabecalho=document.createElement('thead'),corpo=document.createElement('tbody');corpo.id='estados-linhas';cabecalho.innerHTML='<tr><th>Estado (UF)</th><th>Titulares</th><th>Participação</th></tr>';tabela.append(cabecalho,corpo);const rolagem=document.createElement('div');rolagem.className='table-wrap';rolagem.append(tabela);el('estados').append(rolagem);
+ el('estados').replaceChildren();const tabela=document.createElement('table'),cabecalho=document.createElement('thead'),corpo=document.createElement('tbody');corpo.id='estados-linhas';cabecalho.innerHTML='<tr><th>Estado (UF)</th><th>Recebimentos</th><th>Participação</th></tr>';tabela.append(cabecalho,corpo);const rolagem=document.createElement('div');rolagem.className='table-wrap';rolagem.append(tabela);el('estados').append(rolagem);
  linhas('estados-linhas',d.por_uf.length?d.por_uf.map(u=>[u.uf,u.quantidade,(d.mes?100*u.quantidade/d.mes:0).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%']):[['Sem Recebimentos neste Período','0','—']]);
  linhas('historico',d.historico.length?d.historico.map(h=>[new Date(h.pago_em).toLocaleString('pt-BR',{timeZone:fuso}),[d.planos.find(p=>p.id===h.plano)?.nome||'Plano '+h.plano,h.finalidade==='renovacao'?'Renovação':'Adesão'].join(' · '),h.uf||'Não informado',dinheiro(h.centavos)]):[['Nenhum recebimento neste período.','—','—','—']]);
  el('historico-pagina').textContent=d.historico_total?'Página '+d.historico_pagina+' de '+Math.ceil(d.historico_total/d.historico_por_pagina)+' · '+d.historico_total+' recebimentos':'Nenhum recebimento neste período.';

@@ -77,16 +77,16 @@ async function resumo(db,agora=new Date(),opcoes={}){
  ), pagos AS (
    SELECT c.id,c.plano,c.uf,c.centavos,c.finalidade,r.pago_em
    FROM cadmiv_recebimentos r JOIN cadmiv_cobrancas c ON c.id=r.cobranca_id CROSS JOIN limites l
-   WHERE r.pago_em>=l.inicio AND r.pago_em<l.fim
+   WHERE c.provedor='efi-producao' AND r.provedor='efi-producao' AND r.pago_em>=l.inicio AND r.pago_em<l.fim
  )
  SELECT
- (SELECT count(*)::int FROM cadmiv_recebimentos r JOIN cadmiv_cobrancas c ON c.id=r.cobranca_id CROSS JOIN limites l WHERE r.pago_em>=l.hoje_inicio AND r.pago_em<l.hoje_fim) AS hoje,
+ (SELECT count(*)::int FROM cadmiv_recebimentos r JOIN cadmiv_cobrancas c ON c.id=r.cobranca_id CROSS JOIN limites l WHERE c.provedor='efi-producao' AND r.provedor='efi-producao' AND r.pago_em>=l.hoje_inicio AND r.pago_em<l.hoje_fim) AS hoje,
  (SELECT count(*)::int FROM pagos) AS mes,
  (SELECT coalesce(sum(centavos),0)::bigint FROM pagos) AS receita,
  (SELECT coalesce(json_agg(x),'[]') FROM (SELECT plano,count(*)::int AS quantidade,sum(centavos)::bigint AS centavos FROM pagos GROUP BY plano ORDER BY plano) x) AS por_plano,
  (SELECT coalesce(json_agg(x),'[]') FROM (SELECT uf,count(*)::int AS quantidade FROM pagos GROUP BY uf ORDER BY quantidade DESC,uf) x) AS por_uf,
  (SELECT coalesce(json_agg(x ORDER BY x.pago_em DESC,x.id DESC),'[]') FROM (SELECT id,plano,uf,centavos,finalidade,pago_em FROM pagos ORDER BY pago_em DESC,id DESC LIMIT $3 OFFSET $4) x) AS historico,
- (SELECT coalesce(min(extract(year FROM pago_em AT TIME ZONE 'America/Sao_Paulo'))::int,extract(year FROM $1::timestamptz AT TIME ZONE 'America/Sao_Paulo')::int) FROM cadmiv_recebimentos) AS primeiro_ano`,
+ (SELECT coalesce(min(extract(year FROM pago_em AT TIME ZONE 'America/Sao_Paulo'))::int,extract(year FROM $1::timestamptz AT TIME ZONE 'America/Sao_Paulo')::int) FROM cadmiv_recebimentos r JOIN cadmiv_cobrancas c ON c.id=r.cobranca_id WHERE c.provedor='efi-producao' AND r.provedor='efi-producao') AS primeiro_ano`,
  [agora.toISOString(),inicio,porPagina,(pagina-1)*porPagina]);
  const r=rows[0];
  return {...r,planos:await planos(db),periodo,periodo_atual:atual,
