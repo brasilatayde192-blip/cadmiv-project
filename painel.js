@@ -1,4 +1,42 @@
 'use strict';
+// Consulta direta do cadastro; a autorização permanece obrigatória no servidor.
+(()=>{
+ const el=id=>document.getElementById(id),form=el('consultar-cliente'),mensagem=el('consulta-estado'),resultado=el('cliente-consultado');
+ if(!form)return;
+ const campos={foto:'Foto',nome:'Nome',cpf:'CPF',telefone:'Telefone',email:'E-mail',nascimento:'Nascimento',logradouro:'Endereço',numero:'Número',bairro:'Bairro',cidade:'Cidade',uf:'UF',cep:'CEP',marca:'Marca',modelo:'Modelo',cor:'Cor',identificacao:'Identificação',tipo_identificacao:'Tipo de identificação',codigo:'Código de autenticidade',nota_fiscal:'Nota fiscal',ano:'Ano',combo:'Plano',status:'Situação',criado_em:'Cadastro criado em',ativado_em:'Ativado em'};
+ let ocupado=false;
+ function ocultar(){const senha=el('senha-consulta'),botao=form.querySelector('[data-mostrar-senha]');senha.type='password';botao.textContent='🙈';botao.setAttribute('aria-label','Mostrar senha');botao.setAttribute('aria-pressed','false');}
+ function limpar(){resultado.replaceChildren();}
+ form.addEventListener('submit',async evento=>{
+  evento.preventDefault();if(ocupado)return;
+  ocupado=true;limpar();ocultar();
+  const senha=el('senha-consulta'),telefone=el('consulta-telefone'),botao=form.querySelector('button[type=submit]');
+  const corpo={telefone:telefone.value.trim(),senha:senha.value};
+  botao.disabled=true;telefone.disabled=true;senha.disabled=true;mensagem.textContent='Consultando Cadastro...';
+  const controle=new AbortController(),tempo=setTimeout(()=>controle.abort(),15000);
+  try{
+   const resposta=await fetch('/api/admin/consultar-cliente',{method:'POST',headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:JSON.stringify(corpo),signal:controle.signal});
+   const dados=await resposta.json();if(!resposta.ok)throw Error(dados.erro||'Não foi possível concluir a consulta.');
+   if(!dados.cliente){mensagem.textContent='Nenhum Cadastro localizado com esse Telefone.';return;}
+   const lista=document.createElement('dl');
+   for(const [chave,nome]of Object.entries(campos)){
+    const titulo=document.createElement('dt'),valor=document.createElement('dd');titulo.textContent=nome;let conteudo=dados.cliente[chave];
+    if(chave==='modelo'&&typeof nomeModelo==='function')conteudo=nomeModelo(conteudo);
+    valor.textContent=conteudo==null||conteudo===''?'Não informado':String(conteudo);lista.append(titulo,valor);
+   }
+   for(const dependente of dados.cliente.dependentes||[]){const titulo=document.createElement('dt'),valor=document.createElement('dd');titulo.textContent='Dependente';valor.textContent=dependente.nome+' — '+dependente.parentesco;lista.append(titulo,valor);}
+   resultado.append(lista);mensagem.textContent='Cadastro consultado. Dados apresentados somente para Leitura.';
+  }catch(erro){mensagem.textContent=erro.name==='AbortError'?'A consulta demorou mais que o esperado. Tente novamente.':erro.message;}
+  finally{clearTimeout(tempo);corpo.senha='';senha.value='';ocultar();botao.disabled=false;telefone.disabled=false;senha.disabled=false;ocupado=false;}
+ });
+ el('sair-admin').addEventListener('click',async()=>{
+  try{
+   const resposta=await fetch('/api/admin/logout',{method:'POST',headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:'{}'});
+   if(!resposta.ok)throw Error('Não foi possível encerrar o acesso.');limpar();el('senha-consulta').value='';ocultar();location.replace('/admin-login.html');
+  }catch(erro){mensagem.textContent=erro.message;}
+ });
+})();
+
 // Controle dos botões de mostrar senha, independente do módulo de consultas.
 (()=>{
  const area=()=>document.getElementById('consultas-admin');
@@ -49,22 +87,22 @@ function mostrar(d){
  el('periodo-cabecalho').textContent=titulo;el('periodo-planos').textContent=titulo;el('intervalo').textContent='01 a '+dias+' de '+nome[0].toUpperCase()+nome.slice(1)+' de '+ano;
  el('hoje-total').textContent=d.hoje;el('mes-total').textContent=d.mes;el('receita-total').textContent=dinheiro(d.receita);
  el('total-quantidade').textContent=d.mes;el('total-valor').textContent=dinheiro(d.receita);
- el('pix-aviso').textContent=d.pix_disponivel?'Os recebimentos aparecem após a confirmação do Banco Efí.':'As cobranças Pix estão Desativadas neste servidor.';
+ el('pix-aviso').textContent=d.pix_disponivel?'Os recebimentos aparecem após a confirmação do Banco Efí.':'As cobranças Pix estão Desativadas neste Servidor.';
  linhas('planos',d.planos.map(p=>{const venda=d.por_plano.find(v=>v.plano===p.id);return[p.nome,dinheiro(p.centavos),venda?.quantidade||0,dinheiro(venda?.centavos||0)];}));
  // A tabela conserva as quantidades e porcentagens da distribuição anterior.
  el('estados').replaceChildren();const tabela=document.createElement('table'),cabecalho=document.createElement('thead'),corpo=document.createElement('tbody');corpo.id='estados-linhas';cabecalho.innerHTML='<tr><th>Estado (UF)</th><th>Recebimentos</th><th>Participação</th></tr>';tabela.append(cabecalho,corpo);const rolagem=document.createElement('div');rolagem.className='table-wrap';rolagem.append(tabela);el('estados').append(rolagem);
  linhas('estados-linhas',d.por_uf.length?d.por_uf.map(u=>[u.uf,u.quantidade,(d.mes?100*u.quantidade/d.mes:0).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%']):[['Sem Recebimentos neste Período','0','—']]);
  linhas('historico',d.historico.length?d.historico.map(h=>[new Date(h.pago_em).toLocaleString('pt-BR',{timeZone:fuso}),[d.planos.find(p=>p.id===h.plano)?.nome||'Plano '+h.plano,h.finalidade==='renovacao'?'Renovação':'Adesão'].join(' · '),h.uf||'Não informado',dinheiro(h.centavos)]):[['Nenhum recebimento neste período.','—','—','—']]);
- el('historico-pagina').textContent=d.historico_total?'Página '+d.historico_pagina+' de '+Math.ceil(d.historico_total/d.historico_por_pagina)+' · '+d.historico_total+' recebimentos':'Nenhum recebimento neste período.';
+ el('historico-pagina').textContent=d.historico_total?'Página '+d.historico_pagina+' de '+Math.ceil(d.historico_total/d.historico_por_pagina)+' · '+d.historico_total+' recebimentos':'Nenhum recebimento neste Período.';
  if(!precosInicializados){for(const p of d.planos){el('preco'+p.id).value=(p.centavos/100).toFixed(2).replace('.',',');el('renovacao'+p.id).value=p.renovacao_centavos==null?'':(p.renovacao_centavos/100).toFixed(2).replace('.',',');}precosInicializados=true;}
  exibido=d;
- el('estado').textContent='Atualizado em '+new Date(d.atualizado_em).toLocaleString('pt-BR',{timeZone:fuso})+' (Brasília). Período exibido: '+titulo+'.';
+ el('estado').textContent='Atualizado em: '+new Date(d.atualizado_em).toLocaleString('pt-BR',{timeZone:fuso})+' (Brasília). Período Exibido: '+titulo+'.';
 }
 async function atualizar({substituir=false}={}){
  if(controle&&!substituir)return;
  if(controle)controle.abort();
  const atual=++requisicao,abortador=new AbortController(),consulta={...alvo};controle=abortador;
- el('estado').textContent='Consultando o período solicitado...';el('historico-anterior').disabled=true;el('historico-proxima').disabled=true;
+ el('estado').textContent='Consultando o Período Solicitado...';el('historico-anterior').disabled=true;el('historico-proxima').disabled=true;
  try{
   const parametros=new URLSearchParams({periodo:consulta.periodo,pagina:String(consulta.pagina)});
   const r=await fetch('/api/admin/financeiro?'+parametros,{cache:'no-store',signal:abortador.signal}),d=await r.json();
