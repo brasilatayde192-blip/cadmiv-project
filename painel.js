@@ -1,4 +1,35 @@
 'use strict';
+// Controle dos botões de mostrar senha, independente do módulo de consultas.
+(()=>{
+ const area=()=>document.getElementById('consultas-admin');
+ function apresentar(botao,campo,mostrar){
+  campo.type=mostrar?'text':'password';
+  botao.textContent=mostrar?'🐵':'🙈';
+  botao.setAttribute('aria-label',mostrar?'Ocultar senha':'Mostrar senha');
+  botao.setAttribute('aria-pressed',String(mostrar));
+ }
+ function ocultar(){
+  for(const botao of area()?.querySelectorAll('[data-mostrar-senha]')||[]){
+   const campo=document.getElementById(botao.dataset.mostrarSenha);
+   if(campo)apresentar(botao,campo,false);
+  }
+ }
+ document.addEventListener('click',evento=>{
+  const botao=evento.target.closest?.('[data-mostrar-senha]');
+  if(!botao||botao.disabled||!area()?.contains(botao))return;
+  const campo=document.getElementById(botao.dataset.mostrarSenha);
+  if(!campo||!['password','text'].includes(campo.type))return;
+  evento.preventDefault();
+  // Evita que o controle anterior processe o mesmo clique e esconda a senha novamente.
+  evento.stopImmediatePropagation();
+  apresentar(botao,campo,campo.type==='password');
+ },true);
+ for(const evento of ['submit','reset'])document.addEventListener(evento,e=>{if(area()?.contains(e.target))ocultar();},true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)ocultar();});
+ window.addEventListener('pagehide',ocultar);
+ ocultar();
+})();
+
 const el=id=>document.getElementById(id);
 const dinheiro=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)/100);
 const fuso='America/Sao_Paulo';
