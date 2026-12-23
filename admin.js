@@ -51,14 +51,14 @@ module.exports=function instalarAdmin(app,db,{wrap,production,verifyPassword,pho
  }));
  app.delete('/api/admin/pedidos/:id',wrap(async(req,res)=>{
   await autenticar(req);if(req.body?.confirmacao!=='EXCLUIR'||!await verifyPassword(req.body?.senha,senhaHash))throw fail(400,'Confirme EXCLUIR e sua senha de administrador.');
-  const c=await db.connect();try{await c.query('BEGIN');const p=await pedido(c,req.params.id);if(!p.encerrado&&req.body?.encerrado!==true)throw fail(409,'Marque Averiguações encerradas antes de excluir.');await c.query('DELETE FROM cadmiv_admin_historico WHERE pedido_id=$1',[p.id]);await c.query('DELETE FROM cadmiv_admin_pedidos WHERE id=$1',[p.id]);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}res.json({ok:true});
+  const c=await db.connect();try{await c.query('BEGIN');const p=await pedido(c,req.params.id);if(!p.encerrado)throw fail(409,'Encerre a solicitação antes de excluir.');await c.query('DELETE FROM cadmiv_admin_pedidos WHERE id=$1',[p.id]);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}res.json({ok:true});
  }));
  app.post('/api/admin/consultar-cliente',wrap(async(req,res)=>{
   await autorizarConsulta(req);const telefone=phone(req.body?.telefone),c=await db.connect();let cliente;
   try{
    await c.query('BEGIN');const p=await pedido(c,req.body?.pedido_id);if(p.encerrado)throw fail(409,'Selecione uma solicitação em andamento.');
    // Lista explícita: não retorna senha, sessão, links de recuperação ou informações de saúde.
-   const r=await c.query(`SELECT c.id,c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.dependentes,c.criado_em,
+   const r=await c.query(`SELECT c.foto,c.id,c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.dependentes,c.criado_em,
     c.privado->>'cep' AS cep,c.privado->>'logradouro' AS logradouro,c.privado->>'numero' AS numero,
     c.privado->>'bairro' AS bairro,c.privado->>'cidade' AS cidade,c.privado->>'uf' AS uf,
     v.marca,v.modelo,v.cor,v.chassi_normalizado AS identificacao,v.tipo_identificacao,v.codigo,v.nota_fiscal,v.ano,v.combo,v.status,v.ativado_em
