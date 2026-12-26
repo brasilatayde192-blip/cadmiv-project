@@ -207,7 +207,7 @@
             <input name="email" type="email" placeholder="Digite seu e-mail Preferencial." required> 
             
             <label>Telefone Celular:🚨Será usado como seu Login de Acesso.</label> 
-            <input name="telefone" type="text" placeholder="Ex: 11999998888" required> 
+            <input name="telefone" type="text" placeholder="Ex: 00000000000" required> 
             <p style="font-size:14px;line-height:1.5">Este seu Número de Telefone, só será exibido abaixo do Alerta de Furto ou Roubo, somente enquanto o Alerta de Furto ou Roubo estiver Ativo. Nesse período, qualquer pessoa que consulte o Veículo em uma abordagem poderá visualizar o número de seu Telefone  para Contato. Sem o Alerta, o seu Telefone ficará Oculto. Os Dados de Saúde e Emergência seguem sua escolha (Sim ou Não) na Autorização Específica. <a href="termos.html">Ler os Termos de Uso e o aviso de contato</a>.</p>
             
             <div class="form-group">
@@ -343,40 +343,38 @@
                 <option value="novo">Veículo Novo</option> 
                 <option value="usado">Veículo Usado</option> 
             </select> 
-            
-            <div class="info-box-used"> 
-                ⚠️ Aviso IMPORTANTE:<br> Sobre Transferência do Veículo CADASTRADO na CADMIV:<br> Em caso de Venda ou Doação, o cadastro deve deixar de Identificar o antigo Titular como Proprietário. O Titular pode Excluir seu Cadastro pela Área do Cliente, assim que deixar de possuir o Veículo e não estando com o mesmo em seu Poder. 
-            </div> 
-            
-            <label>Este veículo já foi  CADASTRADO  anteriormente no CADMIV?</label> 
+             <label>Este veículo já foi  CADASTRADO  anteriormente no CADMIV?</label> 
             <select name="cadastro_anterior" id="cadastro_anterior" class="form-control" onchange="verificarContestacaoVeiculo()" required>
     <option value="">Selecione uma opção...</option>
     <option value="Não">Não, este é o Primeiro Cadastro</option>
     <option value="Sim">Sim, já possui Cadastro Anterior</option>
 </select> 
             
-            <div id="alerta-trava" class="alert-box">⚠️ BLOQUEIO DE SEGURANÇA JURÍDICA NACIONAL:<br>Este veículo já possui um Cadastro Ativo no Sistema.</div> 
-
-            <section class="info-box-used"><h3>Cancelamento e Valor Pago</h3><p>O cancelamento por desistência ou mero arrependimento após prestação normal do serviço, cobrança indevida ou falha técnica na plataforma, não condiciona a gerar devolução dos valores pagos.</p><h3>Empréstimo do Veículo a Terceiros</h3><p>Ao emprestar o Veículo, o CADMIV recomenda que o Titular forneça ao Condutor uma Autorização Escrita, com identificação das Partes, Identificação do Veículo, Período de Uso e Assinatura do Titular. Ela pode auxiliar na conferência durante uma Abordagem, mas não substitui os documentos legalmente exigidos nem garante a Liberação do Veículo.</p></section><div class="section-title">3. Concretização do Cadastro</div> 
+            <div id="alerta-trava" class="alert-box">⚠️ BLOQUEIO DE SEGURANÇA JURÍDICA NACIONAL:<br>Este veículo já possui um Cadastro Ativo no Sistema.</div>
+            <div class="info-box-used"> 
+            <h3>⚠️  AVISO  IMPORTANTE.</h3><brLeia atentamente com muita Atenção.<br>Sobre Transferência do Veículo CADASTRADO na Plataforma CADMIV:<br> Em caso de Venda ou Doação, o cadastro deve deixar de Identificar o antigo Titular como Proprietário. O Titular pode Excluir seu Cadastro pela Área do Cliente, assim que deixar de possuir o Veículo e não estando com o mesmo em seu Poder. 
+            </div> 
+            
+            <section class="info-box-used"><h3>Cancelamento e Valor Pago</h3><p>O cancelamento por desistência ou mero arrependimento após prestação normal do serviço por cobrança indevida exemplo: falha técnica na plataforma por condições inesperadas ou pessíma conexão na obtenção do sinal de Internet , não condiciona a gerar devolução dos valores pagos e não permiti transferir valores a terceiro para obtenção de novo cadastro na plataforma Cadmiv. </p><h3>Empréstimo do Veículo a Terceiros</h3><p>Ao emprestar o Veículo, a plataforma CADMIV recomenda que o Titular forneça ao Condutor uma Autorização Escrita, com Identificação das Partes, Identificação do Veículo, Período de Uso e Assinatura do Titular. Ela pode auxiliar na conferência durante uma Abordagem, mas não substitui os documentos Legalmente exigidos nem garante a Liberação do Veículo.</p></section><div class="section-title">3. Concretização do Cadastro</div> 
             
             <div class="offer-box"> 
-                <strong>Concretização Cartão Digital</strong><br><br> 
+                <strong>Concretização : CARTÃO DIGITAL CADMIV</strong><br><br> 
                 <em>Escolha abaixo o Combo Ideal para a proteção do seu Patrimônio e Ative as Fichas de Dependentes se Necessário:</em> 
             </div> 
-            
+
             <div class="price-option"> 
-                <input type="radio" name="combo" id="combo1" value="1" required onchange="forcarAberturaDependentes()"> 1 Cartão Digital  (Apenas Titular)<br>
-                <div><strong>Emitir 1 Cartão Digital (Apenas Titular)</strong><br><span class="price-label" data-plano="1">Carregando preço...</span></div> 
+                <input type="radio" name="combo" id="combo1" value="1" required onchange="forcarAberturaDependentes()"> 1 Cartão Digital Cadmiv<br>(Apenas o Titular)
+                <div><strong>Emitir 1 Cartão Digital<br>(Apenas Titular)</strong><br><span class="price-label" data-plano="1">Carregando preço...</span></div> 
             </div> 
             
             <div class="price-option"> 
-               <input type="radio" name="combo" id="combo2" value="2" required onchange="forcarAberturaDependentes()">2 Cartões Digitais (Titular + 1 Dependente)<br>
+               <input type="radio" name="combo" id="combo2" value="2" required onchange="forcarAberturaDependentes()">2 Cartões Digitais Cadmiv (Titular + 1 Dependente)
                 <div><strong>Emitir 2 Cartões Digitais (Titular + 1 Dependente)</strong><br><span class="price-label" data-plano="2">Carregando preço...</span></div> 
             </div> 
             
             <div class="price-option"> 
-                <input type="radio" name="combo" id="combo3" value="3" required onchange="forcarAberturaDependentes()">3 Cartões Digitais (Titular + 2 Dependentes)
-                <div><strong>Emitir 3 Cartões Digitais (Combo-Familiar)</strong><br><span class="price-label" data-plano="3">Carregando preço...</span></div> 
+                <input type="radio" name="combo" id="combo3" value="3" required onchange="forcarAberturaDependentes()">3 Cartões Digitais Cadmiv (Titular + 2 Dependentes)
+                <div><strong>Emitir 3 Cartões Digitais (Combo-Familiar)<br>(Titular + 2 Dependentes)</strong><br><span class="price-label" data-plano="3">Carregando preço...</span></div> 
             </div> 
             
             <p style="font-size: 13px; font-weight: bold; color: #7f8c8d; text-align: center; margin-top: 15px; line-height: 1.4;"> 📋 INFORMATIVO DE VALIDADE NACIONAL:<br> Este Cartão Digital possui Validade Estrita de 1 (um) ano. </p>
@@ -456,5 +454,4 @@
 </div>
 <dialog id="confirmar-exclusao" aria-labelledby="titulo-exclusao"><h2 id="titulo-exclusao">Excluir Definitivamente meu Cadastro</h2><p>Serão apagados deste Sistema da Plataforma todos os Dados inseridos no formulário de Cadastro:( Dados Pessoal do Titular, Dados do Veículo, Fotos e Dados de Dependentes ),o acesso à conta será Encerrado Imediatamente e o QR-code deixará de existir.<p> Não há uma função no sistema, que permita Recuperar esse Cadastro após a Exclusão Definitiva. Se houver interesse futuro em voltar a ser Novamente Cliente, desde já a CADMIV agradece e deseja Boas-Vindas e informa que precisará fazer um novo Cadastro no Sistema da Plataforma CADMIV.<p>A  exclusão de Cadastro, não transferi pagamento realizado a um novo Cadastro e não dá direito à devolução do valor pago.</p><label for="motivo-exclusao">Motivo:</label><select id="motivo-exclusao"><option value="">Selecione:</option><option value="venda">Venda</option><option value="doacao">Doação</option><option value="outro">Outro Motivo</option></select><label for="senha-exclusao">Senha Atual:</label><div style="position:relative"><input id="senha-exclusao" type="password" autocomplete="current-password" maxlength="128" style="padding-right:52px;box-sizing:border-box"><button type="button" id="olho-senha-exclusao" aria-label="Mostrar senha" aria-controls="senha-exclusao" aria-pressed="false" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;min-height:44px;margin:0;padding:5px;background:none;border:0;font-size:20px;cursor:pointer">🙈</button></div><label for="texto-exclusao">Digite EXCLUIR para Confirmar:</label><input id="texto-exclusao" autocomplete="off"><p id="mensagem-exclusao" role="status"></p><button type="button" id="cancelar-exclusao">Voltar sem Excluir</button> <button type="button" id="executar-exclusao">Excluir Definitivamente</button></dialog><style>[hidden]{display:none!important}dialog{max-width:500px;width:90%;box-sizing:border-box;border:1px solid #aaa;border-radius:8px;text-align:left}dialog::backdrop{background:#0008}dialog button{padding:12px;margin-top:15px;cursor:pointer}#executar-exclusao{background:#a52828;color:white;border:0}#acoes-cliente{margin:15px 0}input[readonly]{background:#eee}.cadastro-foto video:not([hidden]){display:block}</style></body>
 </html>
-
 
