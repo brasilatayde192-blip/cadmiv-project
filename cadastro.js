@@ -56,9 +56,9 @@ async function verificarChassiCadastrado(){
   const d=await apiCadastro('/api/chassi/verificar',{chassi:value});
   if(request!==chassiRequest||input.value!==value)return;
   message.style.display=d.cadastrado?'block':'none';
-  message.textContent='Este identificador (chassi, número de série ou placa) já está cadastrado no CADMIV. Não é permitido criar outro cadastro para este veículo.';
+  message.textContent='Este Identificador (Chassi, Número de Série ou Placa) já está cadastrado no CADMIV. Não é permitido criar outro Cadastro para este Veículo.';
   input.setCustomValidity(d.cadastrado?message.textContent:'');
- }catch(e){if(request===chassiRequest){message.style.display='block';message.textContent='Não foi possível verificar agora. A conferência será repetida ao salvar.';}}
+ }catch(e){if(request===chassiRequest){message.style.display='block';message.textContent='Não foi possível verificar agora. A conferência será repetida ao Salvar.';}}
 }
 document.addEventListener('DOMContentLoaded',()=>{
  iniciarFotosCadastro();
@@ -123,7 +123,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(v.customError)return;
   let aviso='Confira o valor preenchido neste campo.';
   if(v.valueMissing)aviso=campo.type==='checkbox'?'Marque esta opção para continuar.':campo.type==='radio'?'Selecione uma das opções.':campo.tagName==='SELECT'?'Selecione uma opção.':'Preencha este campo.';
-  else if(v.typeMismatch)aviso=campo.type==='email'?'Informe um e-mail válido.':'Informe um valor válido.';
+  else if(v.typeMismatch)aviso=campo.type==='email'?'Informe um e-mail válido.':'Informe um valor Válido.';
   else if(v.tooShort)aviso='Digite pelo menos '+campo.minLength+' caracteres.';
   else if(v.tooLong)aviso='Digite no máximo '+campo.maxLength+' caracteres.';
   else if(v.rangeUnderflow)aviso='Informe um valor igual ou maior que '+campo.min+'.';
@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const b=Object.fromEntries(new FormData(form));
   if(!window.cadmivEdicao?.ativo){
    let aceite;try{aceite=sessionStorage.getItem('cadmiv_aceite_contato');}catch{}
-   if(aceite!=='2026-10-09'){mostrarMensagemCadastro('Antes de cadastrar, abra os Termos de Uso e marque a concordância com o aviso de contato em caso de Furto ou Roubo.',true,true);return;}
+   if(aceite!=='2026-10-09'){mostrarMensagemCadastro('Antes de Cadastrar, abra os Termos de Uso e marque a concordância com o aviso de Contato em caso de Furto ou Roubo do Veículo.',true,true);return;}
    b.aceite_contato=true;b.versao_contato=aceite;
   }
   b.nascimento=document.getElementById('cadmiv_ano').value+'-'+document.getElementById('nasc_mes').value.padStart(2,'0')+'-'+document.getElementById('nasc_dia').value.padStart(2,'0');
@@ -156,7 +156,7 @@ const fotosCadastro=new Map();
 function fecharFotoCadastro(i){const f=fotosCadastro.get(i);if(!f)return;f.version++;if(f.stream)f.stream.getTracks().forEach(t=>t.stop());f.stream=null;f.el.querySelector('[data-video]').srcObject=null;for(const key of ['video','capturar','fechar'])f.el.querySelector('[data-'+key+']').hidden=true;}
 function fecharTodasCameras(){for(const i of fotosCadastro.keys())fecharFotoCadastro(i);}
 function obterFotosCadastro(count){
- const result=[];for(let i=0;i<count;i++){const f=fotosCadastro.get(i);if(f?.busy)throw Error('Aguarde a preparação da foto antes de salvar.');result.push(f?.data||null);}return result;
+ const result=[];for(let i=0;i<count;i++){const f=fotosCadastro.get(i);if(f?.busy)throw Error('Aguarde a preparação da Foto antes de salvar.');result.push(f?.data||null);}return result;
 }
 function iniciarFotosCadastro(){
  for(const el of document.querySelectorAll('[data-foto]')){
@@ -168,11 +168,11 @@ function iniciarFotosCadastro(){
    const file=q('arquivo').files[0];if(!file)return;fecharFotoCadastro(i);const version=++f.fileVersion;
    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024){aviso('Escolha uma foto JPEG, PNG ou WebP de até 10 MB.');q('arquivo').value='';return;}
    f.busy=true;aviso('Preparando foto...');const url=URL.createObjectURL(file);
-   try{const img=new Image();img.src=url;await img.decode();if(version===f.fileVersion)preview(img,img.naturalWidth,img.naturalHeight);}catch{if(version===f.fileVersion)aviso('Não foi possível abrir a foto. Escolha outro arquivo.');}finally{URL.revokeObjectURL(url);if(version===f.fileVersion){f.busy=false;q('arquivo').value='';}}
+   try{const img=new Image();img.src=url;await img.decode();if(version===f.fileVersion)preview(img,img.naturalWidth,img.naturalHeight);}catch{if(version===f.fileVersion)aviso('Não foi possível abrir a Foto. Escolha outro Arquivo.');}finally{URL.revokeObjectURL(url);if(version===f.fileVersion){f.busy=false;q('arquivo').value='';}}
   });
   q('camera').addEventListener('click',async()=>{
-   fecharTodasCameras();if(!navigator.mediaDevices?.getUserMedia){aviso('Câmera indisponível. Use Buscar no Arquivo.');return;}
-   const version=f.version;try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});if(version!==f.version){stream.getTracks().forEach(t=>t.stop());return;}f.stream=stream;q('video').srcObject=stream;for(const key of ['video','capturar','fechar'])q(key).hidden=false;aviso('Clique em Capturar Foto quando estiver pronto.');}catch{if(version===f.version)aviso('Autorize a câmera no navegador ou use Buscar no Arquivo.');}
+   fecharTodasCameras();if(!navigator.mediaDevices?.getUserMedia){aviso('Câmera Indisponível. Use Buscar no Arquivo.');return;}
+   const version=f.version;try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});if(version!==f.version){stream.getTracks().forEach(t=>t.stop());return;}f.stream=stream;q('video').srcObject=stream;for(const key of ['video','capturar','fechar'])q(key).hidden=false;aviso('Clique em Capturar Foto quando estiver Pronto.');}catch{if(version===f.version)aviso('Autorize a Câmera no Navegador ou use Buscar no Arquivo.');}
   });
   q('capturar').addEventListener('click',()=>{const v=q('video');if(!v.videoWidth)return;f.fileVersion++;f.busy=false;preview(v,v.videoWidth,v.videoHeight);fecharFotoCadastro(i);});
   q('fechar').addEventListener('click',()=>fecharFotoCadastro(i));
