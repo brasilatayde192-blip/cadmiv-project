@@ -169,14 +169,14 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }));
   app.post('/api/login/recuperar',wrap(async(req,res)=>{
-    if(!sendLoginEmail)throw fail(503,'A Recuperação do login por e-mail ainda não está Disponível. Tente novamente mais tarde.');
+    if(!sendLoginEmail)throw fail(503,'A Recuperação do login por e-mail ainda não está Disponível. Tente Novamente mais Tarde.');
     const email=text(req.body?.email,'e-mail',254).toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Informe um e-mail Válido.');
     const key=digest('recuperacao-login:'+email);
     const {rows:limit}=await db.query(`INSERT INTO cadmiv_limites(chave,quantidade,expira) VALUES($1,1,now()+interval '10 minutes')
       ON CONFLICT(chave) DO UPDATE SET quantidade=CASE WHEN cadmiv_limites.expira<now() THEN 1 ELSE cadmiv_limites.quantidade+1 END,
       expira=CASE WHEN cadmiv_limites.expira<now() THEN now()+interval '10 minutes' ELSE cadmiv_limites.expira END RETURNING quantidade`,[key]);
-    res.status(202).json({mensagem:'Se esse e-mail estiver Cadastrado, enviaremos o Telefone usado como login. Confira sua caixa de entrada e a pasta de spam. Se já solicitou, aguarde antes de tentar novamente.'});
+    res.status(202).json({mensagem:'Se esse e-mail estiver Cadastrado, enviaremos o Telefone usado como login. Confira sua caixa de entrada e a pasta de spam. Se já solicitou, aguarde antes de Tentar Novamente.'});
     if(limit[0].quantidade>3)return;
     const task=(async()=>{
       const {rows}=await db.query('SELECT telefone FROM cadmiv_clientes WHERE lower(email)=$1 ORDER BY telefone',[email]);
@@ -186,14 +186,14 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     resetTasks.add(task);task.finally(()=>resetTasks.delete(task));
   }));
   app.post('/api/senha/solicitar',wrap(async(req,res)=>{
-    if(!sendResetEmail)throw fail(503,'A Recuperação por e-mail ainda não está Disponível. Tente novamente mais tarde.');
+    if(!sendResetEmail)throw fail(503,'A Recuperação por e-mail ainda não está Disponível. Tente Novamente mais Tarde.');
     const telefone=phone(req.body.telefone),email=text(req.body.email,'e-mail',254).toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail(400,'Informe um e-mail Válido.');
     const key=digest('recuperacao:'+telefone);
     const {rows:limit}=await db.query(`INSERT INTO cadmiv_limites(chave,quantidade,expira) VALUES($1,1,now()+interval '10 minutes')
       ON CONFLICT(chave) DO UPDATE SET quantidade=CASE WHEN cadmiv_limites.expira<now() THEN 1 ELSE cadmiv_limites.quantidade+1 END,
       expira=CASE WHEN cadmiv_limites.expira<now() THEN now()+interval '10 minutes' ELSE cadmiv_limites.expira END RETURNING quantidade`,[key]);
-    res.status(202).json({mensagem:'Se o Telefone e o e-mail corresponderem ao Cadastro, enviaremos um link. Confira também a pasta de spam. O link vale por 30 minutos.'});
+    res.status(202).json({mensagem:'Se o Telefone e o e-mail corresponderem ao Cadastro, enviaremos um link. Confira também a pasta de spam. O link vale por 30 minutos somente.'});
     if(limit[0].quantidade>3)return;
     // O envio ocorre após a Resposta, sem revelar a existência da Conta pelo tempo do provedor.
     let etapaRecuperacao='banco';
@@ -272,7 +272,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   app.post('/api/me/foto',wrap(async(req,res)=>{
     const id=await current(req),posicao=req.body.posicao;
     const {rows}=await db.query('SELECT dependentes FROM cadmiv_clientes WHERE id=$1',[id]);
-    if(!Number.isInteger(posicao)||posicao<0||posicao>2||posicao>rows[0].dependentes.length)throw fail(400,'Cartão inválido para este Cadastro.');
+    if(!Number.isInteger(posicao)||posicao<0||posicao>2||posicao>rows[0].dependentes.length)throw fail(400,'Cartão Inválido para este Cadastro.');
     if(req.body.foto===null){await db.query('DELETE FROM cadmiv_fotos WHERE cliente_id=$1 AND posicao=$2',[id,posicao]);return res.json({ok:true});}
     let imagem;try{imagem=await prepararFoto(req.body.foto);}catch(e){throw fail(400,e.message);}
     await db.query('INSERT INTO cadmiv_fotos(cliente_id,posicao,imagem) VALUES($1,$2,$3) ON CONFLICT(cliente_id,posicao) DO UPDATE SET imagem=EXCLUDED.imagem',[id,posicao,imagem]);
@@ -288,7 +288,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     res.type('image/svg+xml').send(await QRCode.toString(url.href,{type:'svg',margin:4,errorCorrectionLevel:'M'}));
   }));
   app.get('/api/me',wrap(async(req,res)=>{
-    const id=await current(req);const {rows}=await db.query(`SELECT c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.tipo_identificacao,v.ativado_em,v.renovado_em,v.validade_ate,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);const agora=new Date();res.json({...rows[0],...vigencia(rows[0],agora),agora_servidor:agora.toISOString()});
+    const id=await current(req);const {rows}=await db.query(`SELECT c.foto,c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.tipo_identificacao,v.ativado_em,v.renovado_em,v.validade_ate,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);const agora=new Date();res.json({...rows[0],...vigencia(rows[0],agora),agora_servidor:agora.toISOString()});
   }));
   app.patch('/api/me',wrap(async(req,res)=>{
     const id=await current(req),body=req.body;
@@ -335,7 +335,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
       const vehicle=await c.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1 FOR UPDATE',[id]);
       const v=vehicle.rows[0];
       if(!v||!['ATIVO','ROUBO','ADORMECIDO'].includes(v.status))throw fail(409,'O Cadastro não está Ativo para Acionar o Alerta de Furto ou Roubo.');
-      if(vigencia(v).vencido)throw fail(409,'Seu Cartão Digital Cadmiv está Vencido. Acesse, Fazer Renovação do Cartão Digital Cadmiv na página de Acesso.');
+      if(vigencia(v).vencido)throw fail(409,'Seu Cartão Digital Cadmiv está Vencido. Acesse, Fazer Renovação do Cartão Digital Cadmiv na página de Acesso exclusivo do Cliente Cadastrado.');
       await c.query("UPDATE cadmiv_veiculos SET status='ROUBO' WHERE cliente_id=$1",[id]);
       await c.query('COMMIT');res.json({status:'ROUBO'});
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
@@ -358,7 +358,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     const porChassi=req.body.chassi!==undefined;
     const result=await db.query('SELECT v.status,v.ativado_em,v.renovado_em,v.validade_ate,v.marca,v.modelo,v.cor,v.tipo_identificacao,v.chassi_normalizado AS chassi,c.telefone,c.privado FROM cadmiv_veiculos v JOIN cadmiv_clientes c ON c.id=v.cliente_id WHERE '+(porChassi?'v.chassi_normalizado':'v.codigo')+'=$1',[porChassi?normalizeChassi(req.body.chassi):text(req.body.codigo,'código',64)]);
     if(!result.rows.length)return res.json({status:'INVALIDO',mensagem:'Veículo não Localizado na base CADMIV.'});
-    const messages={PENDENTE:'Cadastro em Andamento — ainda não ativo.',ATIVO:'Cadastro Ativo.',ROUBO:'Alerta de Furto ou Roubo registrado pelo Titular.',DESATIVADO:'Cadastro desativado.',ADORMECIDO:'Cadastro Aguardando Renovação.'};
+    const messages={PENDENTE:'Cadastro em Andamento — ainda não ativo.',ATIVO:'Cadastro Ativo.',ROUBO:'Alerta de Furto ou Roubo registrado pelo Titular.',DESATIVADO:'Cadastro Desativado.',ADORMECIDO:'Cadastro Aguardando Renovação.'};
     const r={...result.rows[0],...vigencia(result.rows[0])},publico={status:r.status,mensagem:messages[r.status],marca:r.marca,modelo:r.modelo,cor:r.cor,chassi:r.chassi,tipo_identificacao:r.tipo_identificacao};
     if(r.status==='ROUBO')publico.telefone=r.telefone;
     // Nunca retornar o objeto privado inteiro. Cadastros antigos permanecem sem divulgação.
