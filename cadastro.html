@@ -61,8 +61,20 @@
         .alert-box { background-color: #fadbd8; border-left: 5px solid #e74c3c; color: #78281f; padding: 15px; border-radius: 5px; margin-top: 15px; display: none; font-weight: bold; } 
         .info-box-used { background-color: #fef9e7; border-left: 5px solid #f39c12; color: #7e5109; padding: 15px; border-radius: 5px; margin-top: 10px; font-size: 13px; font-weight: bold; line-height: 1.4; } 
         .offer-box { background-color: #e8f8f5; border: 2px dashed #27ae60; padding: 20px; border-radius: 5px; margin-top: 25px; text-align: justify; } 
-        .price-option { background: white; border: 1px solid #bdc3c7; padding: 15px; margin-top: 10px; border-radius: 5px; display: flex; align-items: center; cursor: pointer; } 
-        .price-option input { width: auto; margin-top: 0; margin-right: 15px; transform: scale(1.3); } 
+        .price-option { background: white; border: 1px solid #bdc3c7; padding: 15px; margin-top: 10px; border-radius: 5px; display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; cursor: pointer; box-sizing: border-box; }
+        .price-option .plan-choice, .price-option .plan-details { min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
+        .price-option .plan-choice { font-size: 16px; font-weight: normal; }
+        .price-option .plan-details { font-size: 16px; }
+        .price-option .price-label { display: block; margin-top: 4px; }
+        .price-option:focus-within { outline: 2px solid #27ae60; outline-offset: 3px; }
+        .cadastro-agradecimento { margin: 18px 0 22px; padding: 14px 18px; border-radius: 8px; background: #f0faf4; color: #285844; font-size: 15px; line-height: 1.6; text-align: center; }
+        @media (max-width: 540px) {
+            .price-option { grid-template-columns: 22px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; padding: 14px; }
+            .price-option input { grid-column: 1; grid-row: 1; }
+            .price-option .plan-choice { grid-column: 2; grid-row: 1; }
+            .price-option .plan-details { grid-column: 2; grid-row: 2; }
+        } 
+        .price-option input { width: 18px; height: 18px; margin: 0; padding: 0; transform: none; accent-color: #27ae60; cursor: pointer; } 
         .price-label { font-size: 16px; font-weight: bold; color: #27ae60; } 
         .btn-next { box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; background-color: #27ae60; color: white; border: none; padding: 15px; width: 100%; border-radius: 5px; font-weight: bold; font-size: 16px; margin-top: 25px; cursor: pointer; } 
         .btn-next:hover { background-color: #219150; } 
@@ -362,23 +374,26 @@
                 <em>Escolha abaixo o Combo Ideal para a proteção do seu Patrimônio e Ative as Fichas de Dependentes se Necessário:</em> 
             </div> 
 
-            <div class="price-option"> 
-                <input type="radio" name="combo" id="combo1" value="1" required onchange="forcarAberturaDependentes()"> 1 Cartão Digital Cadmiv<br>(Apenas o Titular)
-                <div><strong>Emitir 1 Cartão Digital<br>(Apenas Titular)</strong><br><span class="price-label" data-plano="1">Carregando preço...</span></div> 
-            </div> 
+            <label class="price-option" for="combo1">
+                <input type="radio" name="combo" id="combo1" value="1" required onchange="forcarAberturaDependentes()">
+                <span class="plan-choice">1 Cartão Digital Cadmiv<br>(Apenas o Titular)</span>
+                <span class="plan-details"><strong>Emitir 1 Cartão Digital<br>(Apenas Titular)</strong><span class="price-label" data-plano="1">Carregando preço...</span></span>
+            </label> 
             
-            <div class="price-option"> 
-               <input type="radio" name="combo" id="combo2" value="2" required onchange="forcarAberturaDependentes()">2 Cartões Digitais Cadmiv (Titular + 1 Dependente)
-                <div><strong>Emitir 2 Cartões Digitais (Titular + 1 Dependente)</strong><br><span class="price-label" data-plano="2">Carregando preço...</span></div> 
-            </div> 
+            <label class="price-option" for="combo2">
+                <input type="radio" name="combo" id="combo2" value="2" required onchange="forcarAberturaDependentes()">
+                <span class="plan-choice">2 Cartões Digitais Cadmiv<br>(Titular + 1 Dependente)</span>
+                <span class="plan-details"><strong>Emitir 2 Cartões Digitais (Titular + 1 Dependente)</strong><span class="price-label" data-plano="2">Carregando preço...</span></span>
+            </label> 
             
-            <div class="price-option"> 
-                <input type="radio" name="combo" id="combo3" value="3" required onchange="forcarAberturaDependentes()">3 Cartões Digitais Cadmiv (Titular + 2 Dependentes)
-                <div><strong>Emitir 3 Cartões Digitais (Combo-Familiar)<br>(Titular + 2 Dependentes)</strong><br><span class="price-label" data-plano="3">Carregando preço...</span></div> 
-            </div> 
+            <label class="price-option" for="combo3">
+                <input type="radio" name="combo" id="combo3" value="3" required onchange="forcarAberturaDependentes()">
+                <span class="plan-choice">3 Cartões Digitais Cadmiv<br>(Titular + 2 Dependentes)</span>
+                <span class="plan-details"><strong>Emitir 3 Cartões Digitais (Combo-Familiar)<br>(Titular + 2 Dependentes)</strong><span class="price-label" data-plano="3">Carregando preço...</span></span>
+            </label> 
             
             <p style="font-size: 13px; font-weight: bold; color: #7f8c8d; text-align: center; margin-top: 15px; line-height: 1.4;"> 📋 INFORMATIVO DE VALIDADE NACIONAL:<br> Este Cartão Digital possui Validade Estrita de 1 (um) ano. </p>
-<p role="note" style="text-align: center;">Nesta etapa de testes, não há cobrança nem emissão de cartão ativo. Ao salvar, o cadastro ficará pendente de ativação.</p> 
+<p class="cadastro-agradecimento" role="note">Obrigado por escolher a CADMIV! É uma alegria receber você em nossa plataforma.</p> 
 
             <div id="foto-titular" class="dependent-container" style="display:none"><div class="family-title">Foto do Titular</div><section class="cadastro-foto" data-foto="0" aria-label="Foto do Titular"><strong>Foto do Titular</strong><div class="foto-preview"><img data-preview alt="Prévia da foto do Titular" hidden><span data-vazio>Sem foto</span></div><input data-arquivo type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Buscar foto do Titular"><button type="button" data-buscar>Buscar no Arquivo</button> <button type="button" data-camera>Tirar Foto Agora</button><video data-video autoplay playsinline muted hidden></video><button type="button" data-capturar hidden>Capturar Foto</button> <button type="button" data-fechar hidden>Fechar Câmera</button> <button type="button" data-remover hidden>Remover Foto</button><p data-aviso role="status" aria-live="polite"></p></section></div>
 <div id="dep1" class="dependent-container" style="display: none;">
@@ -454,4 +469,3 @@
 </div>
 <dialog id="confirmar-exclusao" aria-labelledby="titulo-exclusao"><h2 id="titulo-exclusao">Excluir Definitivamente meu Cadastro</h2><p>Serão apagados deste Sistema da Plataforma todos os Dados inseridos no formulário de Cadastro:( Dados Pessoal do Titular, Dados do Veículo, Fotos e Dados de Dependentes ),o acesso à conta será Encerrado Imediatamente e o QR-code deixará de existir.<p> Não há uma função no sistema, que permita Recuperar esse Cadastro após a Exclusão Definitiva. Se houver interesse futuro em voltar a ser Novamente Cliente, desde já a CADMIV agradece e deseja Boas-Vindas e informa que precisará fazer um novo Cadastro no Sistema da Plataforma CADMIV.<p>A  exclusão de Cadastro, não transferi pagamento realizado a um novo Cadastro e não dá direito à devolução do valor pago.</p><label for="motivo-exclusao">Motivo:</label><select id="motivo-exclusao"><option value="">Selecione:</option><option value="venda">Venda</option><option value="doacao">Doação</option><option value="outro">Outro Motivo</option></select><label for="senha-exclusao">Senha Atual:</label><div style="position:relative"><input id="senha-exclusao" type="password" autocomplete="current-password" maxlength="128" style="padding-right:52px;box-sizing:border-box"><button type="button" id="olho-senha-exclusao" aria-label="Mostrar senha" aria-controls="senha-exclusao" aria-pressed="false" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;min-height:44px;margin:0;padding:5px;background:none;border:0;font-size:20px;cursor:pointer">🙈</button></div><label for="texto-exclusao">Digite EXCLUIR para Confirmar:</label><input id="texto-exclusao" autocomplete="off"><p id="mensagem-exclusao" role="status"></p><button type="button" id="cancelar-exclusao">Voltar sem Excluir</button> <button type="button" id="executar-exclusao">Excluir Definitivamente</button></dialog><style>[hidden]{display:none!important}dialog{max-width:500px;width:90%;box-sizing:border-box;border:1px solid #aaa;border-radius:8px;text-align:left}dialog::backdrop{background:#0008}dialog button{padding:12px;margin-top:15px;cursor:pointer}#executar-exclusao{background:#a52828;color:white;border:0}#acoes-cliente{margin:15px 0}input[readonly]{background:#eee}.cadastro-foto video:not([hidden]){display:block}</style></body>
 </html>
-

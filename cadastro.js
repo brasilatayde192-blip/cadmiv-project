@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!window.cadmivEdicao?.ativo){
    let aceite;try{aceite=sessionStorage.getItem('cadmiv_aceite_contato');}catch{}
    if(aceite!=='2026-10-09'){mostrarMensagemCadastro('Antes de Cadastrar, abra os Termos de Uso e marque a concordância com o aviso de Contato em caso de Furto ou Roubo do Veículo.',true,true);return;}
-   b.aceite_contato=true;b.versao_contato=aceite;
+   b.aceito_contato=true;b.versao_contato=aceite;
   }
   b.nascimento=document.getElementById('cadmiv_ano').value+'-'+document.getElementById('nasc_mes').value.padStart(2,'0')+'-'+document.getElementById('nasc_dia').value.padStart(2,'0');
   b.responsabilidade=document.getElementById('responsabilidade').checked&&!document.getElementById('responsabilidade').disabled;
