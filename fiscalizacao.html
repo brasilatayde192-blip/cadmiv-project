@@ -71,8 +71,8 @@
             <div class="police-subtitle">Acesso rápido para averiguação de Veículos Autopropelidos em vias Públicas</div>
             
             <label for="input_agente">Identificação do Veículo (Chassi Nº / Série Nº / Placa Nº)</label>
-            <input type="text" id="input_agente" class="police-input" placeholder="Digite aqui o Chassi Nº, Série Nº ou Placa Nº">
-            <button type="button" onclick="consultarChassi()" class="police-btn">🔹 Verificar Status do Veículo Abordado<br>Clique Aqui</button>
+            <input type="text" id="input_agente" class="police-input" placeholder="Digite aqui : Chassi Nº, Série Nº, Placa Nº">
+            <button type="button" onclick="consultarChassi()" class="police-btn"><h1>EXCLUSIVO</h1>🔹<h2>Averiguação do Veículo Abordado<br><br>Clique Aqui</h2></button>
             
             <div id="resultado_consulta" class="status-result" role="status" aria-live="polite"></div>
             <section id="contato-titular-consulta" class="contato-titular" hidden aria-live="polite">
@@ -86,19 +86,19 @@
                 <dl id="dados-saude-consulta"></dl>
             </section>
 
-            <p>A consulta informa a situação Registrada na CADMIV. Compare Marca, Modelo, Cor e a Identificação informada (Chassi Nº, Série Nº ou Placa Nº) com o Veículo Apresentado. Esta consulta não confirma, por si só, a Identidade do Portador do Veículo, nem a regularidade do Veículo no Trânsito.</p>
+            <p>A consulta informa os dados do veículo registrado no Formulário de cadastro CADMIV, ao abordar um veículo o agente de trânsito, irá comparar: Marca, Modelo, Chassi Nº, Série Nº, Placa Nº, Cor do Veículo exposto na abordagem. Esta consulta, por si só, não confirma, a Identidade do Propritário ou o Portador do Veículo, nem a Regularidade do Veículo em via Pública em Trânsito.</p>
         </div>
 
         <div class="info-section">
             <div class="info-header">📄 Painel Informativo de Utilidade Pública</div>
-            <div class="info-intro">---Para que você compreenda a importância deste Registro Privado,<br>leia atentamente este Informativo, apresentamos as finalidades e o significado da Plataforma CADMIV :<br> — Cadastro Mobilidade Individual Veículo Autopropelido ---</br></div>
+            <div class="info-intro">Para que você compreenda a importância deste Registro Privado. Leia atentamente este Informativo, apresentamos as finalidades e o significado da Plataforma CADMIV. Caso, voce venha a ser vítima e seu veículo alvo de um Furto ou Roubo, e por sua felicidade seu veículo, seja abordado em via Pública por um agente de trânsito ou autoridade competente, sendo voce cliente da plataforma Cadmiv, e o agente de trânsito fazendo uso do Portal de Fiscalização, seu veículo poderá voltar ao seu poder, este é o desejo da Cadmiv = Cadastro Mobilidade Individual Veículo Autopropelido .</div>
             
             <ul>
-                <li><strong>O Que É a CADMIV?</strong> É uma plataforma de Registro Privado de Veículos de Mobilidade Individual, exemplo: Bicicleta Comum ou Elétrica, Patinete e Monociclo. O cadastro reúne informações fornecidas pelo Titular para auxiliar na Identificação do Veículo e na consulta de sua situação na Plataforma.</li>
-                <li><strong>Qual É a Nossa Finalidade Primordial?</strong> Registrar a vinculação declarada entre o Titular e o Veículo, reunindo os Dados em uma base de Consulta. Esse registro auxilia na Identificação do Patrimônio, mas não substitui os documentos de propriedade nem as verificações das Autoridades Competentes.</li>
-                <li><strong>Apoio à Fiscalização de Trânsito:</strong> Durante uma abordagem em via pública, Agentes de Trânsito e Autoridades Competentes podem consultar a situação registrada na CADMIV e comparar os Dados com o Veículo apresentado. A consulta permite identificar, entre outras situações, um Cadastro Ativo, um Alerta de Furto ou Roubo comunicado pelo Titular ou um Cadastro Adormecido, aguardando renovação do Cartão Digital Cadmiv.</li>
-                <li><strong>Protocolo Requisito na Abordagem:</strong> O Número de Telefone do Titular será exibido abaixo do Alerta de Furto ou Roubo somente enquanto esse alerta estiver Ativo, para facilitar o contato em caso de possível localização do Veículo e auxiliar na apuração dos fatos durante a abordagem. Sem o alerta, esse telefone ficará oculto. A consulta apresenta : Marca do Veículo, Modelo do Veículo, Cor do Veículo, Número do Chassi, Número de Série e Placa do Veículo, e a situação do veículo no registro da Plataforma Cadmiv . Os Dados de Saúde e Emergência seguem a Autorização Específica do Titular nas opções (Sim) ou (Não), que estão no Formulário de Cadastro da Plataforma CADMIV.</li>
-                <li><strong>Conferência Durante a Abordagem:</strong> Os Dados consultados devem ser comparados com o Veículo presente na Abordagem. A consulta não confirma, por si só, a Identidade do Condutor, a propriedade ou a regularidade do Veículo no trânsito, nem substitui os documentos exigidos e as verificações das Autoridades Competentes.</li>
+                <li><strong>O Que É a CADMIV ?</strong> É uma plataforma de Registro Privado de Veículos de Mobilidade Individual, exemplo: Bicicleta Comum ou Elétrica, Patinete e Monociclo. O cadastro reúne informações fornecidas pelo Titular para auxiliar na Identificação do Veículo em uma abordagem e na consulta de sua situação na Plataforma Cadmiv.</li>
+                <li><strong>Qual É a Nossa Finalidade Primordial?</strong> Registrar a vinculação declarada entre o Titular e o Veículo, reunindo os Dados em uma base de Consulta. Esse registro auxilia na Identificação do Patrimônio com o seu legítimo proprietário, mas não substitui os documentos de propriedade nem as verificações das Autoridades Competentes.</li>
+                <li><strong>Apoio à Fiscalização de Trânsito:</strong> Durante uma abordagem em via pública, Agentes de Trânsito e Autoridades Competentes podem consultar a situação registrada na CADMIV e comparar os Dados com o Veículo apresentado. A consulta permite identificar, entre outras situações, um Cadastro Ativo, um Alerta de Furto ou Roubo comunicado pelo Titular ou um Cadastro Adormecido, aguardando Renovação do Cartão Digital Cadmiv.</li>
+                <li><strong>Protocolo Requisito na Abordagem:</strong> O Número de Telefone do Titular será exibido abaixo do Alerta de Furto ou Roubo somente enquanto esse alerta estiver Ativo, para facilitar o contato em caso de possível localização do Veículo e auxiliar na apuração dos fatos durante a abordagem. Sem o Alerta, esse Telefone ficará oculto. A consulta apresenta : Marca do Veículo, Modelo do Veículo, Cor do Veículo, Número do Chassi, Número de Série e Placa do Veículo, e a situação do veículo no registro da Plataforma Cadmiv . Os Dados de Saúde e Emergência seguem a Autorização Específica do Titular nas opções (Sim) ou (Não), que estão no Formulário de Cadastro da Plataforma CADMIV.</li>
+                <li><strong>Conferência durante a Abordagem:</strong> Os Dados consultados devem ser comparados com o Veículo presente na Abordagem. A consulta não confirma, por si só, a Identidade do Condutor, a propriedade ou a regularidade do Veículo no Trânsito, e não substitui os documentos exigidos e as verificações das Autoridades Competentes.</li>
             </ul>
             
             <div class="motto-text"><h2>Cidadão Consciente, Protege o Patrimônio.</h2></div>
