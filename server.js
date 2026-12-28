@@ -288,7 +288,7 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
     res.type('image/svg+xml').send(await QRCode.toString(url.href,{type:'svg',margin:4,errorCorrectionLevel:'M'}));
   }));
   app.get('/api/me',wrap(async(req,res)=>{
-    const id=await current(req);const {rows}=await db.query(`SELECT c.foto,c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.tipo_identificacao,v.ativado_em,v.renovado_em,v.validade_ate,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);const agora=new Date();res.json({...rows[0],...vigencia(rows[0],agora),agora_servidor:agora.toISOString()});
+    const id=await current(req);const {rows}=await db.query(`SELECT c.nome,c.cpf,c.telefone,c.email,c.nascimento,c.responsabilidade,c.privado,c.dependentes,v.nota_fiscal,v.origem_sem_nota,v.tipo_identificacao,v.ativado_em,v.renovado_em,v.validade_ate,v.ano,v.estado_conservacao,v.combo,v.codigo,v.chassi_normalizado AS chassi,v.marca,v.modelo,v.cor,v.status,v.criado_em FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1`,[id]);const agora=new Date();res.json({...rows[0],...vigencia(rows[0],agora),agora_servidor:agora.toISOString()});
   }));
   app.patch('/api/me',wrap(async(req,res)=>{
     const id=await current(req),body=req.body;
