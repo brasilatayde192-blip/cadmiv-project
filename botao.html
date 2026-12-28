@@ -17,6 +17,15 @@
         
         /* Campo bloqueado para o nome */
         input:disabled { background-color: #e2e8f0; color: #a0aec0; cursor: not-allowed; }
+        /* Leitura reforcada dos dados do cliente, preservando os bloqueios de edicao. */
+        #cliente_nome, #cliente_telefone, #cliente_modelo {
+            color: #111111;
+            -webkit-text-fill-color: #111111;
+            opacity: 1;
+            font-weight: 600;
+            background-color: #f8fafc;
+            border-color: #64748b;
+        }
 
         .btn-salvar { background-color: #2980b9; color: white; border: none; padding: 15px; width: 100%; border-radius: 5px; font-weight: bold; font-size: 16px; margin-top: 25px; cursor: pointer; } 
         .btn-salvar:hover { background-color: #2471a3; } 
