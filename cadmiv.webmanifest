@@ -1,15 +1,25 @@
 {
   "id": "/cadmiv",
-  "name": "CADMIV — Cartão Digital",
+  "name": "Plataforma CADMIV",
   "short_name": "CADMIV",
   "lang": "pt-BR",
-  "start_url": "/login.html",
+  "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f4f9",
-  "theme_color": "#246b36",
+  "background_color": "#0b131f",
+  "theme_color": "#0b131f",
   "icons": [
-    { "src": "/cadmiv-icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/cadmiv-icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "/cadmiv-icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cadmiv-icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }

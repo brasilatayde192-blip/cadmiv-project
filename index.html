@@ -3,11 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CADMIV - Seja Bem-Vindo</title>
+    <title>Plataforma CADMIV — Seja Bem-Vindo</title>
+    <meta name="theme-color" content="#0b131f">
+    <link rel="manifest" href="cadmiv.webmanifest">
+    <link rel="apple-touch-icon" href="cadmiv-icone-192.png">
+    <link rel="icon" type="image/png" href="cadmiv-icone-192.png">
     <style>
-        body { font-family: Arial, sans-serif; background-color: #0b131f; color: #ffffff; padding: 20px; text-align: center; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
+        body { font-family: Arial, sans-serif; background-color: #0b131f; color: #ffffff; padding: 20px; text-align: center; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; box-sizing: border-box; }
         .card-container { background: #111c2e; padding: 35px 25px; border-radius: 15px; box-shadow: 0 8px 16px rgba(0,0,0,0.3); width: 100%; max-width: 450px; box-sizing: border-box; }
         h1 { color: #3498db; font-size: 28px; margin: 0 0 5px 0; font-weight: bold; }
+        .platform-label { font-size: 19px; font-weight: normal; margin-right: 7px; }
         .subtitle { color: #f1c40f; font-size: 13px; font-weight: bold; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.4; }
         .badge-protection { background-color: rgba(39, 174, 96, 0.2); border: 1px solid #27ae60; color: #2ecc71; padding: 8px 15px; border-radius: 20px; display: inline-block; font-size: 12px; font-weight: bold; margin-bottom: 30px; letter-spacing: 1px; }
         h2 { font-size: 22px; color: #ffffff; margin-bottom: 20px; font-weight: bold; line-height: 1.3; }
@@ -15,12 +20,33 @@
         .btn-advance { background-color: #3498db; color: #f1c40f; border: none; padding: 16px; width: 100%; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; text-decoration: none; display: block; box-sizing: border-box; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; transition: background 0.3s; }
         .btn-advance:hover { background-color: #2980b9; }
         .footer-text { color: #57606f; font-size: 11px; margin-top: 35px; line-height: 1.4; border-top: 1px solid #1b2a47; padding-top: 15px; }
+        .install-area { width: 100%; max-width: 450px; box-sizing: border-box; margin-top: 24px; padding: 0 8px 10px; }
+        .install-message { color: #b9d8ee; font-size: 16px; font-weight: normal; line-height: 1.5; margin: 0 0 14px; }
+        .btn-install { display: block; width: 100%; box-sizing: border-box; padding: 15px 12px; border: 1px solid #3498db; border-radius: 8px; background: #111c2e; color: #6bbcf2; font-family: inherit; font-size: 15px; font-weight: normal; line-height: 1.4; cursor: pointer; }
+        .btn-install:hover { background: #172a42; }
+        .btn-install:focus-visible { outline: 2px solid #b9d8ee; outline-offset: 4px; }
+        .install-area[hidden], .btn-install[hidden], .install-status[hidden] { display: none; }
+        .install-status { color: #b9d8ee; font-size: 14px; line-height: 1.5; margin: 12px 0 0; }
+        .btn-install:disabled { cursor: wait; opacity: .7; }
+        .install-dialog { background: #111c2e; color: #ffffff; border: 1px solid #3498db; border-radius: 15px; padding: 24px; width: calc(100% - 32px); max-width: 420px; max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; text-align: left; }
+        .install-dialog::backdrop { background: rgba(0, 0, 0, .7); }
+        .install-dialog h2 { color: #6bbcf2; font-size: 20px; margin: 0 0 16px; }
+        .install-dialog ol { padding-left: 22px; margin: 0 0 20px; color: #d5e5f0; font-size: 16px; line-height: 1.6; }
+        .install-dialog li + li { margin-top: 10px; }
+        .install-dialog button { width: 100%; min-height: 44px; border-radius: 8px; border: 1px solid #3498db; background: #3498db; color: #0b131f; font: inherit; padding: 12px; cursor: pointer; }
+        .install-dialog button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+        @media (max-width: 360px) {
+            body { padding: 16px 12px; }
+            .card-container { padding: 28px 18px; }
+            h1 { font-size: 26px; }
+            .platform-label { font-size: 18px; }
+            .badge-protection { padding: 8px 10px; font-size: 11px; }
+        }
     </style>
 </head>
 <body>
-
     <div class="card-container">
-        <h1>Plataforma  CADMIV</h1>
+        <h1><span class="platform-label">Plataforma</span> CADMIV</h1>
         <h1>www.cadmiv.com.br</h1>
         <div class="subtitle">Cadastro Mobilidade Individual Veículo Autopropelido</div>
 
@@ -29,10 +55,9 @@
         <h2>Seja muito Bem-Vindo à<br>nossa Plataforma!</h2>
 
         <div class="content-text">
-            Olá, Amigo Condutor! É uma imensa Alegria receber a sua Visita. Sabemos o quanto o seu Veículo — seja ele o seu Monociclo Elétrico, seu Patinete de trajetos Curtos e Longos ou a sua Estimada Bicicleta — é valioso para a sua Liberdade e o seu Dia a Dia. É por isso que trabalhamos com muito Amor, Dedicação e Afinco para entregar a você o sistema de segurança viária e proteção patrimonial mais Robusto do Brasil. Nossas portas digitais foram preparadas nos mínimos detalhes para acolher você com a máxima Excelência. No momento estamos com o Cadastro 100% ativo para emitir o seu Cartão Digital de Conformidade e Blindar o seu Patrimônio. Obrigado por caminhar conosco rumo ao Futuro da Micro-Mobilidade !
+            Olá, Amigo Condutor! É uma imensa Alegria receber a sua visita. Sabemos o quanto o seu Veículo — seja ele o seu Monociclo Elétrico, seu Patinete de trajetos Curtos e Longos ou a sua estimada Bicicleta — é valioso para a sua Liberdade e o seu Dia a Dia. É por isso que trabalhamos com muito Amor, Dedicação e Afinco para entregar a você o sistema de segurança viária e proteção patrimonial mais Robusto do Brasil. Nosso Portal Digital foi preparado nos mínimos detalhes para acolher você e os demais que compõem sua Família com a máxima Excelência. No momento estamos com o Cadastro 100% ativo para emitir o seu Cartão Digital Cadmiv, de conformidade e Blindar o seu Patrimônio. Obrigado por caminhar conosco rumo ao Futuro da Micro-Mobilidade !
         </div>
 
-        <!-- 🟦 BOTÃO AZUL COM ESCRITA AMARELA APONTANDO PARA A TELA DE APRESENTAÇÃO -->
         <a href="apresentacao.html" class="btn-advance">Siga rumo ao CADASTRO</a>
 
         <div class="footer-text">
@@ -40,5 +65,159 @@
         </div>
     </div>
 
+    <section class="install-area" aria-label="Instalação da CADMIV">
+        <p class="install-message">Tenha a CADMIV sempre por perto</p>
+        <button class="btn-install" id="instalar-cadmiv" type="button" aria-describedby="instalacao-status">Instalar CADMIV no meu aparelho</button>
+        <p class="install-status" id="instalacao-status" role="status" aria-live="polite" hidden></p>
+        <noscript><p class="install-status">Para instalar, abra o menu do navegador e procure a opção de instalar ou adicionar à tela inicial.</p></noscript>
+    </section>
+    <dialog class="install-dialog" id="instalacao-ajuda" aria-labelledby="instalacao-titulo">
+        <h2 id="instalacao-titulo">Instalar CADMIV no meu aparelho</h2>
+        <ol id="instalacao-passos"></ol>
+        <form method="dialog"><button type="submit" autofocus>Entendi</button></form>
+    </dialog>
+    <script>
+'use strict';
+(() => {
+    const button = document.getElementById('instalar-cadmiv');
+    const area = document.querySelector('.install-area');
+    const status = document.getElementById('instalacao-status');
+    const dialog = document.getElementById('instalacao-ajuda');
+    const steps = document.getElementById('instalacao-passos');
+    let installPrompt = null;
+    let installed = false;
+    let busy = false;
+
+    const appMode = window.matchMedia('(display-mode: standalone)');
+    const fullscreenMode = window.matchMedia('(display-mode: fullscreen)');
+    const insideApp = () => appMode.matches || fullscreenMode.matches || navigator.standalone === true;
+    const message = text => {
+        status.textContent = text;
+        status.hidden = !text;
+    };
+    const syncDisplay = () => { area.hidden = insideApp(); };
+    syncDisplay();
+    appMode.addEventListener?.('change', syncDisplay);
+    fullscreenMode.addEventListener?.('change', syncDisplay);
+
+    window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        if (!installed) installPrompt = event;
+    });
+    window.addEventListener('appinstalled', () => {
+        installed = true;
+        installPrompt = null;
+        button.hidden = true;
+        if (dialog.open) dialog.close();
+        message('CADMIV instalada neste aparelho.');
+    });
+
+    function showInstructions() {
+        const ua = navigator.userAgent;
+        const ios = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const android = /Android/i.test(ua);
+        const edge = /Edg\//.test(ua);
+        const chrome = /Chrome\//.test(ua) && !edge;
+        const safari = /Safari\//.test(ua) && !/Chrome|Chromium|Edg|OPR|CriOS|FxiOS|EdgiOS/.test(ua);
+        let instructions;
+        if (ios) {
+            instructions = [
+                safari ? 'No Safari, abra o menu da página e toque em Compartilhar.' : 'Abra esta página no Safari e toque em Compartilhar.',
+                'Escolha Adicionar à Tela de Início. Se essa opção não aparecer, procure em Editar Ações.',
+                'Se aparecer Abrir como App da Web, mantenha essa opção ativada. Toque em Adicionar.'
+            ];
+        } else if (android) {
+            instructions = [
+                'Abra o menu do navegador, ao lado da barra de endereço.',
+                'Procure Instalar, Instalar e criar atalho ou Adicionar à tela inicial.',
+                'Confirme a instalação ou a criação do atalho da CADMIV.'
+            ];
+        } else if (edge) {
+            instructions = [
+                'Abra o menu de três pontinhos do Microsoft Edge.',
+                'Procure Aplicativos e escolha Instalar este site como um aplicativo.',
+                'Confirme em Instalar. Se desejar o ícone na área de trabalho, use a opção de criar atalho oferecida pelo Edge.'
+            ];
+        } else if (chrome) {
+            instructions = [
+                'Abra o menu de três pontinhos do Chrome.',
+                'Escolha Transmitir, salvar e compartilhar e depois Instalar página como app. A opção também pode aparecer como Instalar CADMIV.',
+                'Confirme em Instalar. Para criar o ícone na área de trabalho, abra chrome://apps, clique com o botão direito na CADMIV e escolha Criar atalhos.'
+            ];
+        } else if (safari && /Macintosh|Mac OS X/.test(ua)) {
+            instructions = [
+                'No Safari do Mac, abra o menu Arquivo.',
+                'Escolha Adicionar ao Dock.',
+                'Confirme em Adicionar para acessar a CADMIV pelo ícone no Dock.'
+            ];
+        } else {
+            instructions = [
+                'Abra esta página no Google Chrome ou no Microsoft Edge.',
+                'Clique novamente em Instalar CADMIV no meu aparelho ou procure a opção de instalar no menu do navegador.',
+                'Confirme a instalação quando o navegador solicitar.'
+            ];
+        }
+        steps.replaceChildren(...instructions.map(text => {
+            const li = document.createElement('li');
+            li.textContent = text;
+            return li;
+        }));
+        if (typeof dialog.showModal === 'function') {
+            if (!dialog.open) dialog.showModal();
+        } else {
+            message(instructions.join(' '));
+        }
+    }
+
+    button.addEventListener('click', async () => {
+        if (busy || installed || insideApp()) return;
+        message('');
+        if (!window.isSecureContext || location.protocol === 'file:') {
+            message('Abra a CADMIV pelo endereço do site na internet para instalar no aparelho.');
+            return;
+        }
+        busy = true;
+        button.disabled = true;
+        try {
+            // As chamadas abaixo ocorrem no clique, antes de qualquer espera.
+            if (typeof navigator.install === 'function') {
+                await navigator.install();
+                installed = true;
+                installPrompt = null;
+                button.hidden = true;
+                message('CADMIV instalada neste aparelho.');
+            } else if (installPrompt) {
+                const prompt = installPrompt;
+                installPrompt = null; // Cada convite do navegador só pode ser usado uma vez.
+                const result = await prompt.prompt();
+                const choice = result?.outcome ? result : await prompt.userChoice;
+                if (!installed) message(choice?.outcome === 'accepted'
+                    ? 'Instalação autorizada. Aguarde a conclusão pelo navegador.'
+                    : 'Instalação cancelada. Você pode continuar usando a CADMIV pelo site.');
+            } else {
+                showInstructions();
+            }
+        } catch (error) {
+            if (!installed) {
+                if (error?.name === 'AbortError') {
+                    message('Instalação cancelada. Você pode continuar usando a CADMIV pelo site.');
+                } else {
+                    message('Não foi possível abrir a instalação automática. Siga as orientações do navegador.');
+                    showInstructions();
+                }
+            }
+        } finally {
+            busy = false;
+            button.disabled = false;
+        }
+    });
+
+    // Usa o mesmo registro das notificações; não pede permissão nem guarda páginas em cache.
+    if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
+        navigator.serviceWorker.register('/cadmiv-push-sw.js', { scope: '/' }).catch(() => {});
+    }
+})();
+
+    </script>
 </body>
 </html>
