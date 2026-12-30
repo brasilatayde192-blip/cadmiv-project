@@ -141,18 +141,17 @@
         </section>
         <section id="notificacoes-renovacao" aria-labelledby="notificacoes-titulo">
             <h2 id="notificacoes-titulo">Notificação de Renovação<br>do<br>Cartão Digital Cadmiv</h2>
-            <p>A CADMIV enviará ao seu Celular um Lembrete quando faltarem até 30 dias para o vencimento do CARTÃO  DIGITAL CADMIV.</p>
-            <p>Para receber o aviso, mantenha o Celular conectado à Internet e adicione o ícone da CADMIV à Tela de Início do Telefone .</p>
+            <p>A CADMIV, disponibiliza ao cliente um aviso para Renovação do CARTÃO DIGITAL CADMIV, quando faltarem até 30 dias para o vencimento.</p>
+            <p>Para receber o aviso é necessário que o cliente faça uma escolha no quadro abaixo:</p>
             <fieldset>
                 <legend>Escolha uma Opção:</legend>
-                <label class="notificacao-escolha" for="notificacao-autorizar"><input id="notificacao-autorizar" type="radio" name="notificacao-escolha" value="sim" disabled><span>Autorizo receber o aviso de vencimento do Cartão Digital CADMIV.</span></label>
-                <label class="notificacao-escolha" for="notificacao-recusar"><input id="notificacao-recusar" type="radio" name="notificacao-escolha" value="nao" disabled><span>Não desejo receber o aviso de vencimento do Cartão Digital CADMIV.</span></label>
+                <label class="notificacao-escolha" for="notificacao-autorizar"><input id="notificacao-autorizar" type="radio" name="notificacao-escolha" value="sim" disabled><span>Autorizo enviar o aviso de vencimento do CARTÃO DIGITAL CADMIV.</span></label>
+                <label class="notificacao-escolha" for="notificacao-recusar"><input id="notificacao-recusar" type="radio" name="notificacao-escolha" value="nao" disabled><span>Não desejo receber o aviso de vencimento do CARTÃO DIGITAL CADMIV.</span></label>
             </fieldset>
             <p id="notificacoes-situacao" role="status" aria-live="polite">Conferindo Disponibilidade...</p>
             <button id="notificacoes-ativar" type="button" hidden>Ativar Notificação</button>
-            <button id="notificacoes-testar" type="button" hidden>Preparar Teste da Notificação</button>
             <button id="notificacoes-desativar" type="button" hidden>Desativar Notificação</button>
-            <p><strong>Observação:</strong> Para Ativar o Alerta de Furto ou Roubo, o Cartão Digital Cadmiv precisa estar Ativo e dentro do Prazo da Validade Legal.</p>
+            <p><strong>Observação:</strong> Para receber o aviso, é preciso manter o Celular conectado à Internet e adicionar o ícone da CADMIV a tela de início do telefone, somente poderá  ativar o Alerta de Furto ou Roubo do Veículo, o Cartão Digital Cadmiv que estiver ativo e dentro do prazo da Validade Legal.</p>
         </section>
         <p id="aviso-cartoes" hidden>O Cartão Digital será Liberado após a Confirmação do Pagamento e a Ativação do Cadastro.</p>
         <section id="adesao-pix" hidden aria-labelledby="titulo-adesao-pix">
@@ -166,7 +165,7 @@
                 <button id="adesao-pix-copiar" type="button">Copiar Código</button>
             </div>
         </section>
-        <p class="subtitulo"><h4>Se necessário, abra seu Cadastro para Alterar: Endereço, Contato, alguns Dados do Veículo e Fotos.</h4></p> 
+        <p class="subtitulo"><h4>Se necessário abra seu Cadastro para alterar: Endereço, Contato, alguns Dados do Veículo e Fotos.</h4></p> 
 
         <!-- FORMULÁRIO PRINCIPAL DE REGISTRO -->
         <form onsubmit="event.preventDefault(); salvarAlteracoes();"> 
@@ -175,7 +174,7 @@
             <label>Nome do Cliente (Não alterável):</label> 
             <input type="text" id="cliente_nome" value="" disabled> 
             
-            <label>Telefone de Contato:</label> 
+            <label>Telefone de Cliente:</label> 
             <input type="text" id="cliente_telefone" readonly> 
             
             <label>Modelo do Veículo (Não Alterável):</label> 
@@ -183,7 +182,7 @@
 
             <!-- INFORMATIVO E CARTÃO DE ALERTA FIXOS DENTRO DO FORMULÁRIO -->
             <div class="cadmiv-informativo-login">
-                <p><strong><h3>Botão de Alerta<br> de Furto ou Roubo do Veículo Registrado na CADMIV.</strong><p> Caro Cliente, em caso de Furto ou Roubo de seu Veículo, acione o Botão de Alerta, para facilitar a Identificação do Veículo em Abordagens na via Pública.</p>
+                <p><strong><h3>Botão de Alerta<br> de Furto ou Roubo do veículo registrado na plataforma CADMIV.</strong><p> Caro Cliente, em caso de Furto ou Roubo de seu veículo, acione o Botão de Alerta, para facilitar a identificação do veículo em Abordagens na via Pública.</p>
                 
                 <div id="card-alerta-emergencia" class="cadmiv-card-alerta">
                     <div class="cadmiv-header">

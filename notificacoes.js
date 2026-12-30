@@ -1,11 +1,11 @@
 'use strict';
 (()=>{
  const caixa=document.getElementById('notificacoes-renovacao');if(!caixa)return;
- const mensagem=document.getElementById('notificacoes-situacao'),ativar=document.getElementById('notificacoes-ativar'),desativar=document.getElementById('notificacoes-desativar'),testar=document.getElementById('notificacoes-testar');
+ const mensagem=document.getElementById('notificacoes-situacao'),ativar=document.getElementById('notificacoes-ativar'),desativar=document.getElementById('notificacoes-desativar');
  const autorizar=document.getElementById('notificacao-autorizar'),recusar=document.getElementById('notificacao-recusar');
  let config,assinatura,registro,ocupado=false,pronta=false,autorizada=false;
- function botoes(ativa){autorizada=ativa;if(ativa)autorizar.checked=true;ativar.hidden=ativa||!autorizar.checked||!pronta;desativar.hidden=!ativa;testar.hidden=!ativa;}
- function travar(valor){ocupado=valor;for(const botao of [ativar,desativar,testar])botao.disabled=valor;for(const escolha of [autorizar,recusar])escolha.disabled=valor||!pronta;}
+ function botoes(ativa){autorizada=ativa;if(ativa)autorizar.checked=true;ativar.hidden=ativa||!autorizar.checked||!pronta;desativar.hidden=!ativa;}
+ function travar(valor){ocupado=valor;for(const botao of [ativar,desativar])botao.disabled=valor;for(const escolha of [autorizar,recusar])escolha.disabled=valor||!pronta;}
  async function requisitar(caminho,body,method){
   const r=await fetch(caminho,body===undefined?{cache:'no-store'}:{method:method||'POST',headers:{'Content-Type':'application/json','X-CADMIV':'1'},body:JSON.stringify(body)});
   const dados=await r.json();if(!r.ok)throw Error(dados.erro||'Não foi possível concluir a autorização de notificações.');return dados;
@@ -57,12 +57,6 @@
  });
  recusar.addEventListener('change',()=>{
   if(ocupado||!pronta)return;void desativarEscolha();
- });
- testar.addEventListener('click',async()=>{
-  if(ocupado||!assinatura)return;travar(true);
-  try{const d=await requisitar('/api/me/notificacoes/testar',{endpoint:assinatura.endpoint});mensagem.textContent=d.mensagem;}
-  catch(e){mensagem.textContent=e.message;}
-  finally{travar(false);}
  });
  void iniciar();
 })();
