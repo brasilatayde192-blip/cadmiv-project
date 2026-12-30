@@ -124,6 +124,33 @@
     margin: 0 auto;
 }
 
+
+        /* Cada titulo, composicao e valor ocupa sua propria linha completa. */
+        .price-option .plan-title, .price-option .plan-composition,
+        .price-option .plan-family, .price-option .price-label {
+            display: block; white-space: nowrap; overflow-wrap: normal;
+        }
+        .price-option .plan-composition, .price-option .plan-family { font-weight: normal; }
+        .price-option .price-label { white-space: normal; overflow-wrap: anywhere; }
+        @media (min-width: 541px) and (max-width: 760px) {
+            .price-option .plan-choice, .price-option .plan-details,
+            .price-option .price-label { font-size: 14px; }
+            .price-option .plan-details .plan-title { font-weight: normal; }
+        }
+        @media (max-width: 540px) {
+            body { margin: 0; padding: 12px 8px; }
+            .price-option { column-gap: 4px; padding: 12px 6px; }
+            .price-option .plan-details .plan-title { font-weight: normal; }
+        }
+        @media (max-width: 360px) {
+            body { padding: 12px 4px; }
+            .container { padding: 24px 8px; }
+            .price-option { margin-left: -4px; margin-right: -4px; padding: 12px 2px; column-gap: 3px; }
+        }
+        @media (max-width: 374px) {
+            .price-option .plan-choice, .price-option .plan-details,
+            .price-option .price-label { font-size: 12px; }
+        }
 </style>
    
     <script src="precos.js" defer></script><script src="cadastro.js" defer></script><script src="cadastro-edicao.js" defer></script>
@@ -369,29 +396,29 @@
             <h3>⚠️  AVISO  IMPORTANTE.</h3>Leia atentamente com muita Atenção !<br>Sobre Transferência do Veículo Cadastrado na Plataforma CADMIV, em caso de Venda ou Doação, o cadastro deve deixar de Identificar o antigo Titular como Proprietário. O Titular pode Excluir seu Cadastro pela Área Exclusiva do Cliente, assim que deixar de possuir o Veículo e não estando com o mesmo em seu Poder. 
             </div> 
             
-            <section class="info-box-used"><h3>Cancelamento e Valor Pago</h3><p>O cancelamento por desistência ou mero arrependimento após prestação normal do serviço por cobrança indevida exemplo: falha técnica na plataforma por condições inesperadas ou pessíma conexão do cliente na obtenção do sinal de Internet, situações estas não condiciona a gerar devolução dos valores pagos e não permitir transferir valores a terceiro para quaisquer finalidades dentro da plataforma Cadmiv. </p><h3>Empréstimo do Veículo a Terceiros</h3><p>Ao emprestar o Veículo, a plataforma CADMIV recomenda que o Titular forneça ao Condutor uma Autorização Escrita, com Identificação das Partes, Identificação do Veículo, Período de Uso e Assinatura do Titular. Ela pode auxiliar na conferência durante uma Abordagem, mas não substitui os documentos Legalmente exigidos nem garante a Liberação do Veículo.</p></section><div class="section-title">3. Concretização do Cadastro:</div> 
+            <section class="info-box-used"><h3>Cancelamento e Valor Pago</h3><p>O cancelamento por desistência ou mero arrependimento após prestação normal do serviço por cobrança indevida e insustificável por exemplo: falha técnica na plataforma por condições climáticas inesperadas ou pessíma conexão do cliente na obtenção do sinal de Internet, situações estas não condiciona a gerar devolução dos valores pagos e não permitir transferir valores a terceiro para quaisquer finalidades dentro da plataforma Cadmiv. </p><h3>Empréstimo do Veículo a Terceiros</h3><p>Ao emprestar o Veículo, a plataforma CADMIV recomenda que o Titular forneça ao Condutor uma Autorização Escrita, com Identificação das Partes, Identificação do Veículo, Período de Uso e Assinatura do Titular. Ela pode auxiliar na conferência durante uma Abordagem, mas não substitui os documentos Legalmente exigidos nem garante a Liberação do Veículo.</p></section><div class="section-title">3. Concretização do Cadastro:</div> 
             
             <div class="offer-box"> 
                 <strong>Concretização : CARTÃO DIGITAL CADMIV</strong><br><br> 
-                <em>Escolha abaixo o Combo Ideal para a proteção do seu Patrimônio e Ative as Fichas de Dependentes se Necessário:</em> 
+                <em>Escolha abaixo o Combo ideal para a proteção do seu Patrimônio e Ative as Fichas de Dependentes se Necessário:</em> 
             </div> 
 
             <label class="price-option" for="combo1">
                 <input type="radio" name="combo" id="combo1" value="1" required onchange="forcarAberturaDependentes()">
-                <span class="plan-choice">1 Cartão Digital Cadmiv<br>(Apenas o Titular)</span>
-                <span class="plan-details"><strong>Emitir 1 Cartão Digital<br>(Apenas Titular)</strong><span class="price-label" data-plano="1">Carregando preço...</span></span>
+                <span class="plan-choice"><span class="plan-title">1 Cartão Digital Cadmiv</span><span class="plan-composition">(Apenas o Titular)</span></span>
+                <span class="plan-details"><strong class="plan-title">Emitir 1 Cartão Digital</strong><span class="plan-composition">(Apenas o Titular)</span><span class="price-label" data-plano="1">Carregando preço...</span></span>
             </label> 
             
             <label class="price-option" for="combo2">
                 <input type="radio" name="combo" id="combo2" value="2" required onchange="forcarAberturaDependentes()">
-                <span class="plan-choice">2 Cartões Digitais Cadmiv<br>(Titular + 1 Dependente)</span>
-                <span class="plan-details"><strong>Emitir 2 Cartões Digitais (Titular + 1 Dependente)</strong><span class="price-label" data-plano="2">Carregando preço...</span></span>
+                <span class="plan-choice"><span class="plan-title">2 Cartão Digital Cadmiv</span><span class="plan-composition">(Titular + 1 Dependente)</span></span>
+                <span class="plan-details"><strong class="plan-title">Emitir 2 Cartão Digital</strong><span class="plan-composition">(Titular + 1 Dependente)</span><span class="price-label" data-plano="2">Carregando preço...</span></span>
             </label> 
             
             <label class="price-option" for="combo3">
                 <input type="radio" name="combo" id="combo3" value="3" required onchange="forcarAberturaDependentes()">
-                <span class="plan-choice">3 Cartões Digitais Cadmiv<br>(Titular + 2 Dependentes)</span>
-                <span class="plan-details"><strong>Emitir 3 Cartões Digitais <br>(Titular + 2 Dependentes)(Combo-Familiar)</strong><span class="price-label" data-plano="3">Carregando preço...</span></span>
+                <span class="plan-choice"><span class="plan-title">3 Cartão Digital Cadmiv</span><span class="plan-composition">(Titular + 2 Dependentes)</span></span>
+                <span class="plan-details"><strong class="plan-title">Emitir 3 Cartão Digital</strong><span class="plan-composition">(Titular + 2 Dependentes)</span><span class="plan-family">(Combo-Familiar)</span><span class="price-label" data-plano="3">Carregando preço...</span></span>
             </label> 
             
             <p style="font-size: 13px; font-weight: bold; color: #7f8c8d; text-align: center; margin-top: 15px; line-height: 1.4;"><h7> 📋 INFORMATIVO DE VALIDADE NACIONAL:<br> Este Cartão Digital Cadmiv possui Validade Estrita de 1 (um) ano.</h7></p>
