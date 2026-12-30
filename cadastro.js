@@ -91,6 +91,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(bloco.previousElementSibling?.tagName==='LABEL')destino=bloco.previousElementSibling;
     if(campo.type==='radio'||campo.type==='checkbox'){destino=campo.parentElement;break;}
    }
+   if(campo.name==='combo')destino=campo.closest('.price-option')?.querySelector('.plan-choice')||destino;
    destino=destino||campo.parentElement;destinos.add(destino);
    if(!setas.has(destino)){
     const seta=document.createElement('span');seta.className='seta-cadastro';seta.textContent='➜';
@@ -117,12 +118,13 @@ document.addEventListener('DOMContentLoaded',()=>{
    const alvo=primeiroInvalido;primeiroInvalido=null;
    const label=[...form.querySelectorAll('label[for]')].find(l=>l.htmlFor===alvo.id);
    const texto=alvo.validationMessage;
-   mostrarMensagemCadastro(label?label.textContent.trim()+' '+texto:texto,true,true);
+   const faltaPreenchimento=alvo.validity.valueMissing;
+   mostrarMensagemCadastro(faltaPreenchimento?'Preencha as lacunas para Prosseguir':label?label.textContent.trim()+' '+texto:texto,true,true);
    atualizarSetas();
   });}
   if(v.customError)return;
   let aviso='Confira o valor preenchido neste campo.';
-  if(v.valueMissing)aviso=campo.type==='checkbox'?'Marque esta opção para continuar.':campo.type==='radio'?'Selecione uma das opções.':campo.tagName==='SELECT'?'Selecione uma opção.':'Preencha este campo.';
+  if(v.valueMissing)aviso='Preencha as lacunas para Prosseguir';
   else if(v.typeMismatch)aviso=campo.type==='email'?'Informe um e-mail válido.':'Informe um valor Válido.';
   else if(v.tooShort)aviso='Digite pelo menos '+campo.minLength+' caracteres.';
   else if(v.tooLong)aviso='Digite no máximo '+campo.maxLength+' caracteres.';

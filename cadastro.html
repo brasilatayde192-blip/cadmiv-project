@@ -69,11 +69,13 @@
         .price-option:focus-within { outline: 2px solid #27ae60; outline-offset: 3px; }
         .cadastro-agradecimento { margin: 18px 0 22px; padding: 14px 18px; border-radius: 8px; background: #f0faf4; color: #285844; font-size: 15px; line-height: 1.6; text-align: center; }
         @media (max-width: 540px) {
-            .price-option { grid-template-columns: 22px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; padding: 14px; }
+            .container { padding: 24px 12px; }
+            .price-option { grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; row-gap: 0; padding: 12px 10px; }
             .price-option input { grid-column: 1; grid-row: 1; }
-            .price-option .plan-choice { grid-column: 2; grid-row: 1; }
-            .price-option .plan-details { grid-column: 2; grid-row: 2; }
-        } 
+            .price-option .plan-choice { grid-column: 2; grid-row: 1; font-size: 13px; line-height: 1.5; }
+            .price-option .plan-details { grid-column: 3; grid-row: 1; font-size: 13px; line-height: 1.5; }
+            .price-option .price-label { font-size: 13px; }
+        }
         .price-option input { width: 18px; height: 18px; margin: 0; padding: 0; transform: none; accent-color: #27ae60; cursor: pointer; } 
         .price-label { font-size: 16px; font-weight: bold; color: #27ae60; } 
         .btn-next { box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; background-color: #27ae60; color: white; border: none; padding: 15px; width: 100%; border-radius: 5px; font-weight: bold; font-size: 16px; margin-top: 25px; cursor: pointer; } 
