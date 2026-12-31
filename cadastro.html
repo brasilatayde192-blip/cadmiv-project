@@ -156,7 +156,21 @@
     <script src="precos.js" defer></script><script src="cadastro.js" defer></script><script src="cadastro-edicao.js" defer></script>
  
  
-    <style>.cadastro-foto{border:1px solid #cbd5e1;border-radius:6px;padding:14px;margin:14px 0;background:#fff}.cadastro-foto button{background:#936631;color:white;border:0;border-radius:5px;padding:10px 14px;margin:5px 0;cursor:pointer;font:inherit}.cadastro-foto button:disabled{opacity:.5}.foto-preview{width:110px;height:145px;border:1px dashed #aaa;display:flex;align-items:center;justify-content:center;margin:10px 0}.foto-preview img{width:100%;height:100%;object-fit:contain}.cadastro-foto video{width:100%;max-width:320px;max-height:240px}.cadastro-foto [data-aviso]{font-size:14px;line-height:1.4}.cadastro-foto [hidden]{display:none!important}</style></head><body>
+    <style>.cadastro-foto{border:1px solid #cbd5e1;border-radius:6px;padding:14px;margin:14px 0;background:#fff}.cadastro-foto button{background:#936631;color:white;border:0;border-radius:5px;padding:10px 14px;margin:5px 0;cursor:pointer;font:inherit}.cadastro-foto button:disabled{opacity:.5}.foto-preview{width:110px;height:145px;border:1px dashed #aaa;display:flex;align-items:center;justify-content:center;margin:10px 0}.foto-preview img{width:100%;height:100%;object-fit:contain}.cadastro-foto video{width:100%;max-width:320px;max-height:240px}.cadastro-foto [data-aviso]{font-size:14px;line-height:1.4}.cadastro-foto [hidden]{display:none!important}</style><style>
+ .cadastro-renovacao { border: 1px solid #a9cce3; border-radius: 8px; background: #f5f9fc; padding: 16px; margin: 20px 0; font-size: 14px; line-height: 1.6; color: #34495e; }
+ .cadastro-renovacao h3 { margin: 0 0 14px; font-size: 17px; line-height: 1.5; text-align: center; color: #28536c; }
+ .cadastro-renovacao p { margin: 12px 0; }
+ .cadastro-renovacao fieldset { min-width: 0; border: 1px solid #bdc3c7; border-radius: 6px; padding: 10px 12px 12px; margin: 16px 0; }
+ .cadastro-renovacao legend { padding: 0 5px; font-size: 15px; font-weight: bold; }
+ .cadastro-renovacao .renovacao-choice { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0; font-weight: normal; line-height: 1.6; cursor: pointer; }
+ .cadastro-renovacao .renovacao-choice input { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex-shrink: 0; width: 20px; height: 20px; padding: 0; margin: 1px 0 0; border: 2px solid #52606d; border-radius: 3px; background: #fff; cursor: pointer; }
+ .cadastro-renovacao .renovacao-choice input:checked::before { content: '✓'; color: #176b30; font-size: 18px; font-weight: bold; }
+ .cadastro-renovacao .renovacao-choice input:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+ .cadastro-renovacao .renovacao-observacao { font-size: 13px; margin-bottom: 0; }
+ .preview-thanks { text-align: center; font-size: 18px; line-height: 1.5; margin: 24px 0; }
+ @media(max-width:540px) { .cadastro-renovacao { padding: 14px 10px; } .cadastro-renovacao h3 { font-size: 14px; } }
+</style>
+</head><body>
 <div class="container">
         <h1>CADMIV</h1>
         <h2>Formulário de CADASTRO</h2><p id="mensagem-cadastro" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
@@ -422,6 +436,16 @@
             </label> 
             
             <p style="font-size: 13px; font-weight: bold; color: #7f8c8d; text-align: center; margin-top: 15px; line-height: 1.4;"><h7> 📋 INFORMATIVO DE VALIDADE NACIONAL:<br> Este Cartão Digital Cadmiv possui Validade Estrita de 1 (um) ano.</h7></p>
+<section class="cadastro-renovacao" id="preferencia-renovacao-cadastro" aria-labelledby="titulo-preferencia-renovacao">
+ <h3 id="titulo-preferencia-renovacao">Notificação de Renovação do Cartão Digital Cadmiv</h3>
+ <p>A plataforma  CADMIV, disponibiliza e envia ao cliente um aviso, para lembrar da Renovação do CARTÃO DIGITAL CADMIV, quando faltarem até 30 dias para o seu vencimento.</p>
+ <p>Para receber o aviso é necessário que o cliente faça uma escolha no quadro abaixo:</p>
+ <fieldset><legend>Escolha uma Opção:</legend>
+  <label class="renovacao-choice"><input type="radio" name="preferencia_renovacao" value="sim" required=""><span>Autorizo enviar o aviso de vencimento do CARTÃO DIGITAL CADMIV.</span></label>
+  <label class="renovacao-choice"><input type="radio" name="preferencia_renovacao" value="nao" required=""><span>Não desejo receber o aviso de vencimento do CARTÃO DIGITAL CADMIV.</span></label>
+ </fieldset>
+ <p class="renovacao-observacao"><strong>Observação:</strong> Para receber o aviso, é preciso manter o Celular conectado à Internet e adicionar o ícone da CADMIV a tela de início do telefone, somente poderá  ativar o Alerta de Furto ou Roubo do Veículo, o Cartão Digital Cadmiv que estiver ativo e dentro do prazo da Validade.</p>
+<input type="hidden" name="versao_preferencia_renovacao" value="2026-12-30"></section>
 <p class="cadastro-agradecimento" role="note"><h3>Obrigado por escolher a CADMIV, é uma Alegria receber você em nossa Plataforma.</h3></p> 
 
             <div id="foto-titular" class="dependent-container" style="display:none"><div class="family-title">Foto do Titular</div><section class="cadastro-foto" data-foto="0" aria-label="Foto do Titular"><strong>Foto do Titular</strong><div class="foto-preview"><img data-preview alt="Prévia da foto do Titular" hidden><span data-vazio>Sem foto</span></div><input data-arquivo type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Buscar foto do Titular"><button type="button" data-buscar>Buscar no Arquivo</button> <button type="button" data-camera>Tirar Foto Agora</button><video data-video autoplay playsinline muted hidden></video><button type="button" data-capturar hidden>Capturar Foto</button> <button type="button" data-fechar hidden>Fechar Câmera</button> <button type="button" data-remover hidden>Remover Foto</button><p data-aviso role="status" aria-live="polite"></p></section></div>

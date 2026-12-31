@@ -1,6 +1,7 @@
 'use strict';
 const {vigencia}=require('./vigencia');
 const {createHash}=require('node:crypto');
+const {comAvisosPermitidos}=require('./preferencia-renovacao');
 const DIA=86400000;
 function lembrete(v,agora){
  if(!['ATIVO','ROUBO','ADORMECIDO'].includes(v.status))return null;
@@ -15,7 +16,7 @@ async function enviarLembretes(db,{send,origin,from,now=()=>new Date()}){
  const url=new URL('/login.html?renovar=1',origin);
  if(url.protocol!=='https:')throw Error('Configure APP_ORIGIN com HTTPS para os lembretes.');
  const agora=now();
- const {rows}=await db.query("SELECT c.id,c.email,v.status,v.ativado_em,v.renovado_em,v.validade_ate,p.renovacao_centavos FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id JOIN cadmiv_planos p ON p.id=v.combo WHERE v.status IN ('ATIVO','ROUBO','ADORMECIDO')");
+ const {rows}=await db.query("SELECT c.id,c.email,v.status,v.ativado_em,v.renovado_em,v.validade_ate,p.renovacao_centavos FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id JOIN cadmiv_planos p ON p.id=v.combo WHERE v.status IN ('ATIVO','ROUBO','ADORMECIDO') AND COALESCE(c.privado->'preferencia_renovacao'->>'escolha','')<>'nao'");
  for(const v of rows){
   const aviso=lembrete(v,agora);if(!aviso)continue;
   const key='renovacao-'+createHash('sha256').update(v.id+'|'+aviso.valido_ate+'|'+aviso.tipo).digest('hex');
@@ -23,10 +24,16 @@ async function enviarLembretes(db,{send,origin,from,now=()=>new Date()}){
   await db.query('INSERT INTO cadmiv_lembretes(chave,cliente_id,payload,criado_em,tentar_em) VALUES($1,$2,$3,$4,$4) ON CONFLICT DO NOTHING',[key,v.id,JSON.stringify(payload),agora]);
   const claim=await db.query("UPDATE cadmiv_lembretes SET tentar_em=$2::timestamptz+interval '1 hour' WHERE chave=$1 AND enviado_em IS NULL AND tentar_em<=$2 AND criado_em>$2::timestamptz-interval '23 hours' RETURNING payload",[key,agora]);
   if(!claim.rows.length)continue;
-  try{
-   await send({payload:claim.rows[0].payload,key});
-   await db.query('UPDATE cadmiv_lembretes SET enviado_em=$2 WHERE chave=$1',[key,now()]);
-  }catch{console.error('Lembrete de Renovação Pendente: Confira o serviço de e-mail.');}
+  // A reivindicacao ja foi gravada fora da transacao: interrupcoes preservam a protecao de repeticao.
+  await comAvisosPermitidos(db,v.id,async(c,cliente)=>{
+   const pendente=claim.rows[0].payload;
+   if(!Array.isArray(pendente.to)||pendente.to.length!==1||pendente.to[0].toLowerCase()!==cliente.email.toLowerCase()){
+    console.error('Lembrete de Renovação Pendente: destinatário alterado; conferir antes de enviar.');return;
+   }
+   try{await send({payload:pendente,key});}
+   catch{console.error('Lembrete de Renovação Pendente: Confira o serviço de e-mail.');return;}
+   await c.query('UPDATE cadmiv_lembretes SET enviado_em=$2 WHERE chave=$1',[key,now()]);
+  });
  }
 }
 function iniciarLembretes(db,options){

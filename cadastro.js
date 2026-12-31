@@ -143,6 +143,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(aceite!=='2026-10-09'){mostrarMensagemCadastro('Antes de Cadastrar, abra os Termos de Uso e marque a concordância com o aviso de Contato em caso de Furto ou Roubo do Veículo.',true,true);return;}
    b.aceito_contato=true;b.versao_contato=aceite;
   }
+  if(!['sim','nao'].includes(b.preferencia_renovacao)){mostrarMensagemCadastro('Escolha se deseja receber o aviso de renovação do Cartão Digital.',true,true);return;}
   b.nascimento=document.getElementById('cadmiv_ano').value+'-'+document.getElementById('nasc_mes').value.padStart(2,'0')+'-'+document.getElementById('nasc_dia').value.padStart(2,'0');
   b.responsabilidade=document.getElementById('responsabilidade').checked&&!document.getElementById('responsabilidade').disabled;
   const message=document.getElementById('mensagem-cadastro');saving=true;

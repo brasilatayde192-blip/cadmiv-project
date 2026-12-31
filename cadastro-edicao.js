@@ -1,11 +1,15 @@
 'use strict';
 window.cadmivEdicao={ativo:new URLSearchParams(location.search).get('editar')==='1',pronto:false,combo:0};
-const camposEditaveis=['telefone','email','nascimento','marca','modelo','cor','ano','estado_conservacao','dep1_nome','dep1_parentesco','dep2_nome','dep2_parentesco','responsabilidade','cep','logradouro','numero','bairro','cidade','uf','contato_emergencia','telefone_emergencia','sangue','latex','medicamentos','medico','telefone_medico','autorizar_saude'];
+const camposEditaveis=['telefone','email','nascimento','marca','modelo','cor','ano','estado_conservacao','dep1_nome','dep1_parentesco','dep2_nome','dep2_parentesco','responsabilidade','cep','logradouro','numero','bairro','cidade','uf','contato_emergencia','telefone_emergencia','sangue','latex','medicamentos','medico','telefone_medico','autorizar_saude','preferencia_renovacao','versao_preferencia_renovacao'];
 async function salvarEdicaoCadastro(b){
  const body={senha_atual:document.getElementById('senha-atual-edicao').value,fotos:{}};
  for(const key of camposEditaveis)if(Object.hasOwn(b,key))body[key]=b[key];
+ // Uma pagina aberta anteriormente nao deve substituir uma escolha feita em outro aparelho.
+ if(!window.cadmivEdicao.preferenciaAlterada){delete body.preferencia_renovacao;delete body.versao_preferencia_renovacao;}
  for(let i=0;i<window.cadmivEdicao.combo;i++){const f=fotosCadastro.get(i);if(f.busy)throw Error('Aguarde a preparação da foto.');if(f.changed)body.fotos[i]=f.data;}
- fecharTodasCameras();await apiCadastro('/api/me',body,'PATCH');
+ fecharTodasCameras();const resultado=await apiCadastro('/api/me',body,'PATCH');
+ if(Object.hasOwn(resultado,'preferencia_renovacao'))for(const el of document.querySelectorAll('[name="preferencia_renovacao"]'))el.checked=el.value===resultado.preferencia_renovacao;
+ window.cadmivEdicao.preferenciaAlterada=false;
  for(const f of fotosCadastro.values())f.changed=false;
  document.getElementById('senha-atual-edicao').value='';
  mostrarMensagemCadastro('Alterações Salvas com Sucesso! Se você Alterou o Número de Telefone, use o Novo Número no próximo Acesso.',false,true,true);
@@ -19,6 +23,8 @@ async function abrirCadastroExistente(){
   if(modelosAntigos[d.modelo]&&![...modelo.options].some(o=>o.value===d.modelo))modelo.add(new Option(modelosAntigos[d.modelo],d.modelo));
   const values={autorizar_saude:'nao',...d.privado,...d};
   for(const [key,value] of Object.entries(values))for(const el of form.querySelectorAll('[name="'+key+'"]')){if(el.type==='radio')el.checked=el.value===String(value);else if(el.type==='checkbox')el.checked=!!value;else if(typeof value==='string'||typeof value==='number')el.value=value;}
+  const preferencia=d.privado?.preferencia_renovacao?.escolha;
+  for(const el of form.querySelectorAll('[name="preferencia_renovacao"]'))el.checked=el.value===preferencia;
   d.dependentes.forEach((dep,i)=>{form.querySelector('[name="dep'+(i+1)+'_nome"]').value=dep.nome;form.querySelector('[name="dep'+(i+1)+'_parentesco"]').value=dep.parentesco;});
   const nascimento=String(d.nascimento).slice(0,10).split('-');document.getElementById('cadmiv_ano').value=nascimento[0];document.getElementById('nasc_mes').value=String(Number(nascimento[1]));document.getElementById('nasc_dia').value=String(Number(nascimento[2]));
   for(const key of ['nome','cpf','chassi','nota_fiscal']){const el=form.querySelector('[name="'+key+'"]');el.readOnly=true;el.setAttribute('aria-readonly','true');}
@@ -44,6 +50,8 @@ async function abrirCadastroExistente(){
 }
 document.addEventListener('DOMContentLoaded',()=>{
  if(!window.cadmivEdicao.ativo)return;
+ window.cadmivEdicao.preferenciaAlterada=false;
+ for(const el of document.querySelectorAll('[name="preferencia_renovacao"]'))el.addEventListener('change',()=>{window.cadmivEdicao.preferenciaAlterada=true;});
  abrirCadastroExistente();
  const dialog=document.getElementById('confirmar-exclusao'),message=document.getElementById('mensagem-exclusao'),button=document.getElementById('executar-exclusao');let deleting=false;
  const senhaExclusao=document.getElementById('senha-exclusao'),olhoExclusao=document.getElementById('olho-senha-exclusao');

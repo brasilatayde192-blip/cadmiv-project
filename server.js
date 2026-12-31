@@ -7,6 +7,7 @@ const QRCode = require('qrcode');
 const { createResetMailer,createRenewalMailer,createLoginMailer } = require('./email');
 const {iniciarLembretes}=require('./lembretes');
 const {instalarPush}=require('./push-renovacao');
+const {registroPreferencia,bloquearPreferencia,cancelarPushPendentes,retomarPushNaoEnviados}=require('./preferencia-renovacao');
 const { prepararFoto } = require('./fotos');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -53,7 +54,7 @@ function adult(value, now = new Date()) {
 }
 const privateKeys = ['cep','logradouro','numero','bairro','cidade','uf','contato_emergencia','telefone_emergencia','sangue','latex','medicamentos','medico','telefone_medico'];
 const requiredPrivate = ['cep','logradouro','numero','bairro','cidade','uf','contato_emergencia','telefone_emergencia','latex','medicamentos'];
-function validateRegistration(b,{permitirTipoLegado=false}={}) {
+function validateRegistration(b,{permitirTipoLegado=false,exigirPreferencia=true}={}) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw fail(400, 'Cadastro inválido.');
   const d = { nome:text(b.nome,'nome'), cpf:cpf(b.cpf), telefone:phone(b.telefone), email:text(b.email,'e-mail',254), nascimento:adult(b.nascimento) };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail(400,'E-mail inválido.');
@@ -75,6 +76,7 @@ function validateRegistration(b,{permitirTipoLegado=false}={}) {
   for (const key of privateKeys) d.privado[key]=text(b[key],key,300,requiredPrivate.includes(key));
   if(b.autorizar_saude!==undefined&&!['sim','nao'].includes(b.autorizar_saude))throw fail(400,'Escolha: Sim ou Não para a Divulgação dos seus Dados de Saúde.');
   d.privado.autorizar_saude=b.autorizar_saude||'nao';
+  if(exigirPreferencia)d.privado.preferencia_renovacao=registroPreferencia(b.preferencia_renovacao,b.versao_preferencia_renovacao);
   d.dependentes=[];
   for(let i=1;i<Number(b.combo);i++) d.dependentes.push({nome:text(b['dep'+i+'_nome'],'nome do dependente'),parentesco:text(b['dep'+i+'_parentesco'],'parentesco',50)});
   if(d.dependentes.length && b.responsabilidade !== true) throw fail(400,'Confirme a Responsabilidade pelos Dependentes.');
@@ -292,28 +294,34 @@ function createApp(db,{production=false,origin='http://localhost:10000',sendRese
   }));
   app.patch('/api/me',wrap(async(req,res)=>{
     const id=await current(req),body=req.body;
-    const allowed=['telefone','email','nascimento','marca','modelo','cor','ano','estado_conservacao','dep1_nome','dep1_parentesco','dep2_nome','dep2_parentesco','responsabilidade','senha_atual','fotos','autorizar_saude',...privateKeys];
+    const allowed=['telefone','email','nascimento','marca','modelo','cor','ano','estado_conservacao','dep1_nome','dep1_parentesco','dep2_nome','dep2_parentesco','responsabilidade','senha_atual','fotos','autorizar_saude','preferencia_renovacao','versao_preferencia_renovacao',...privateKeys];
     if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))throw fail(400,'Nome, CPF, Chassi, Nota Fiscal, plano e situação não podem ser alterados.');
     const c=await db.connect();try{
-      await c.query('BEGIN');const {rows}=await c.query('SELECT c.*,v.chassi,v.tipo_identificacao,v.marca,v.modelo,v.cor,v.nota_fiscal,v.origem_sem_nota,v.ano,v.estado_conservacao,v.combo FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1 FOR UPDATE OF c,v',[id]);
+      await c.query('BEGIN');await bloquearPreferencia(c,id);const {rows}=await c.query('SELECT c.*,v.chassi,v.tipo_identificacao,v.marca,v.modelo,v.cor,v.nota_fiscal,v.origem_sem_nota,v.ano,v.estado_conservacao,v.combo FROM cadmiv_clientes c JOIN cadmiv_veiculos v ON v.cliente_id=c.id WHERE c.id=$1 FOR UPDATE OF c,v',[id]);
       if(!rows.length)throw fail(401,'Entre novamente na sua conta.');const old=rows[0];
       if(!await verifyPassword(body.senha_atual,old.senha_hash))throw fail(401,'Confirme sua Senha Atual para Salvar.');
       const base={...old.privado,nome:old.nome,cpf:old.cpf,telefone:old.telefone,email:old.email,nascimento:String(old.nascimento instanceof Date?old.nascimento.toISOString():old.nascimento).slice(0,10),marca:old.marca,modelo:old.modelo,cor:old.cor,nota_fiscal:old.nota_fiscal,origem_sem_nota:old.origem_sem_nota,ano:String(old.ano),estado_conservacao:old.estado_conservacao,combo:String(old.combo),responsabilidade:old.responsabilidade};
       old.dependentes.forEach((d,i)=>{base['dep'+(i+1)+'_nome']=d.nome;base['dep'+(i+1)+'_parentesco']=d.parentesco;});
-      const d=validateRegistration({...base,...body,senha:body.senha_atual,chassi:old.chassi,tipo_identificacao:old.tipo_identificacao,cadastro_anterior:'Não'},{permitirTipoLegado:true});
+      const d=validateRegistration({...base,...body,senha:body.senha_atual,chassi:old.chassi,tipo_identificacao:old.tipo_identificacao,cadastro_anterior:'Não'},{permitirTipoLegado:true,exigirPreferencia:false});
       for(const key of ['saude_escolha_em','saude_aviso_versao'])if(old.privado[key])d.privado[key]=old.privado[key];
       if(old.privado.aceite_contato)d.privado.aceite_contato=old.privado.aceite_contato;
+      if(Object.hasOwn(old.privado,'preferencia_renovacao'))d.privado.preferencia_renovacao=old.privado.preferencia_renovacao;
+      if(Object.hasOwn(body,'preferencia_renovacao')||Object.hasOwn(body,'versao_preferencia_renovacao')){
+        d.privado.preferencia_renovacao=registroPreferencia(body.preferencia_renovacao,body.versao_preferencia_renovacao);
+      }
       if(body.autorizar_saude!==undefined&&(body.autorizar_saude!==old.privado.autorizar_saude||!old.privado.saude_escolha_em)){
         d.privado.saude_escolha_em=new Date().toISOString();d.privado.saude_aviso_versao='2026-09-26';
       }
       const fotos=body.fotos??{};if(!fotos||typeof fotos!=='object'||Array.isArray(fotos)||Object.keys(fotos).some(k=>!(/^[0-2]$/.test(k))||Number(k)>=old.combo))throw fail(400,'Confira as fotos do seu plano.');
       const images=[];for(const [pos,value] of Object.entries(fotos)){try{images.push([Number(pos),value===null?null:await prepararFoto(value)]);}catch(e){throw fail(400,e.message);}}
       await c.query('UPDATE cadmiv_clientes SET telefone=$1,email=$2,nascimento=$3,privado=$4,dependentes=$5,responsabilidade=$6 WHERE id=$7',[d.telefone,d.email,d.nascimento,JSON.stringify(d.privado),JSON.stringify(d.dependentes),d.responsabilidade,id]);
+      if(d.privado.preferencia_renovacao?.escolha==='nao')await cancelarPushPendentes(c,id);
+      else if(body.preferencia_renovacao==='sim')await retomarPushNaoEnviados(c,id);
       await c.query('UPDATE cadmiv_veiculos SET marca=$1,modelo=$2,cor=$3,ano=$4,estado_conservacao=$5 WHERE cliente_id=$6',[d.marca,d.modelo,d.cor,d.ano,d.estado_conservacao,id]);
       for(const [pos,image] of images){if(image===null)await c.query('DELETE FROM cadmiv_fotos WHERE cliente_id=$1 AND posicao=$2',[id,pos]);else await c.query('INSERT INTO cadmiv_fotos(cliente_id,posicao,imagem) VALUES($1,$2,$3) ON CONFLICT(cliente_id,posicao) DO UPDATE SET imagem=EXCLUDED.imagem',[id,pos,image]);}
       // Alterar telefone/e-mail invalida links antigos de recuperação.
       if(d.telefone!==old.telefone||d.email!==old.email)await c.query('DELETE FROM cadmiv_recuperacoes WHERE cliente_id=$1',[id]);
-      await c.query('COMMIT');res.json({ok:true});
+      await c.query('COMMIT');res.json({ok:true,preferencia_renovacao:d.privado.preferencia_renovacao?.escolha||null});
     }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }));
   app.post('/api/me/excluir',wrap(async(req,res)=>{
