@@ -67,7 +67,6 @@
         .price-option .plan-details { font-size: 16px; }
         .price-option .price-label { display: block; margin-top: 4px; }
         .price-option:focus-within { outline: 2px solid #27ae60; outline-offset: 3px; }
-        .cadastro-agradecimento { margin: 18px 0 22px; padding: 14px 18px; border-radius: 8px; background: #f0faf4; color: #285844; font-size: 15px; line-height: 1.6; text-align: center; }
         @media (max-width: 540px) {
             .container { padding: 24px 12px; }
             .price-option { grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; row-gap: 0; padding: 12px 10px; }
@@ -446,7 +445,7 @@
  </fieldset>
  <p class="renovacao-observacao"><strong>Observação:</strong> Para receber o aviso, é preciso manter o Celular conectado à Internet e adicionar o ícone da CADMIV a tela de início do telefone. Somente poderá  ativar o alerta de Furto ou Roubo do Veículo, o Cartão Digital Cadmiv que estiver ativo e dentro do prazo da Validade.</p>
 <input type="hidden" name="versao_preferencia_renovacao" value="2026-12-30"></section>
-<p class="cadastro-agradecimento" role="note"><h3>Obrigado por escolher a CADMIV, é uma Alegria receber você em nossa Plataforma !</h3></p> 
+ 
 
             <div id="foto-titular" class="dependent-container" style="display:none"><div class="family-title">Foto do Titular</div><section class="cadastro-foto" data-foto="0" aria-label="Foto do Titular"><strong>Foto do Titular</strong><div class="foto-preview"><img data-preview alt="Prévia da foto do Titular" hidden><span data-vazio>Sem foto</span></div><input data-arquivo type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Buscar foto do Titular"><button type="button" data-buscar>Buscar no Arquivo</button> <button type="button" data-camera>Tirar Foto Agora</button><video data-video autoplay playsinline muted hidden></video><button type="button" data-capturar hidden>Capturar Foto</button> <button type="button" data-fechar hidden>Fechar Câmera</button> <button type="button" data-remover hidden>Remover Foto</button><p data-aviso role="status" aria-live="polite"></p></section></div>
 <div id="dep1" class="dependent-container" style="display: none;">
@@ -510,6 +509,8 @@
             </div>
 
             <div id="senha-edicao" hidden><label for="senha-atual-edicao">Confirme sua Senha Atual para Salvar as Alterações:</label><div style="position:relative"><input type="password" id="senha-atual-edicao" autocomplete="current-password" maxlength="128" style="padding-right:52px;box-sizing:border-box"><button type="button" id="olho-senha-edicao" aria-label="Mostrar senha" aria-controls="senha-atual-edicao" aria-pressed="false" onclick="var campo=document.getElementById('senha-atual-edicao'); var mostrar=campo.type==='password'; campo.type=mostrar?'text':'password'; this.textContent=mostrar?'🐵':'🙈'; this.setAttribute('aria-label',mostrar?'Ocultar senha':'Mostrar senha'); this.setAttribute('aria-pressed',String(mostrar));" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;min-height:44px;margin:0;padding:5px;background:none;border:0;font-size:20px;cursor:pointer">🙈</button></div><p>Nome do Titular, Número do CPF, Chassi, Série, Nota Fiscal e Data de Registro permanecem os Mesmos.</p></div>
+<!-- Quadro de agradecimento: imagem separada, na mesma pasta deste arquivo. -->
+        <img id="quadro-agradecimento-cadmiv" src="agradecimento-cadmiv.png" alt="Obrigado pela preferência em escolher a CADMIV, é uma alegria receber você em nossa Plataforma ! Obrigado!" width="1770" height="603" decoding="async" style="display:block;width:100%;max-width:100%;height:auto;margin:22px 0 0;border:0;">
 <!-- Início da Tarja Verde do Final do Formulário -->
         <div class="tarja-botoes">
             <button type="submit" id="btn-enviar" class="btn-next">
