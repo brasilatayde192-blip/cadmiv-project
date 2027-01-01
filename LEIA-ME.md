@@ -1,152 +1,127 @@
-# CADMIV — atualização de 24/09/2026, preparação da renovação
+# Plataforma CADMIV
 
-## Renovação e nota fiscal
+## Objetivo e situação desta documentação
 
-- CADMIV no topo do acesso e da recuperação de senha usa Arial, negrito, 32px, como no portal de pagamento.
-- Após login autenticado, cartões com validade vencida mostram o lembrete amarelo. Acesso direto às páginas privadas do cartão também retorna ao lembrete; emissão de QR e impressão pelo botão conferem o vencimento.
-- Um novo ano é calculado a partir de cada data de renovação confirmada, com aniversário em 28/02 quando a renovação foi em 29/02. A primeira ativação usa a mesma duração. A data do primeiro cadastro permanece intacta; no cartão renovado aparece a data da renovação e a validade.
-- Esta entrega PREPARA as telas. PIX ainda não está integrado: o botão de cobrança fica desativado e não há rota que aceite do navegador uma confirmação de pagamento. A tela de agradecimento só aparece quando o servidor encontra uma renovação registrada e vigente, com situação ATIVO. A futura integração deverá validar a confirmação do provedor, atualizar as datas com segurança e evitar confirmações duplicadas. Não há ativação automática disponível nesta entrega.
-- A migração adiciona campos sem apagar registros. Cadastros existentes sem data confirmada de ativação/renovação não ganham datas inventadas nem passam a ser considerados pagos. Cadastros PENDENTE continuam na etapa de testes. Registros legados ATIVO sem data exigem conferência antes do lançamento. O alerta ROUBO permanece visível na consulta mesmo se o cartão vencer.
-- Nota fiscal admite até 100 caracteres, números e letras, sem mínimo de nove dígitos. Para novos cadastros sem nota, abrir a opção abaixo do campo e escolher somente Doação ou Presente. Com uma opção marcada, o número não é enviado nem exigido; ao desmarcar, o número volta a ser exigido. A opção fica preservada e bloqueada na edição, assim como o número da nota fiscal.
+A CADMIV oferece cadastro de titular e veículo, Cartão Digital, Área do Cliente, pagamento por PIX, consulta por identificação/QR-code e avisos de renovação.
 
-Teste no serviço cadmiv-teste antes de publicar para uso real. Os cenários de pagamento nos testes automatizados usam somente um banco isolado; não representam cobrança real. Não altere datas do banco real para simular pagamento.
+Este documento substitui as orientações antigas de preparação inicial. Ele reúne as implementações e as confirmações registradas durante o desenvolvimento. O resultado e o alcance de cada verificação estão em [TESTES.md](TESTES.md).
 
-## Aviso vermelho e trava de veículo duplicado
+O serviço `cadmiv-teste` está publicado no Render. O proprietário confirmou a exibição do quadro de agradecimento no laptop e no celular. Essa confirmação visual não equivale à aprovação de todas as funções para lançamento comercial.
 
-Erros no cadastro aparecem no topo com uma luz vermelha à esquerda e o texto à direita. O brilho pulsa suavemente; a preferência do dispositivo por movimento reduzido desativa a animação. O aviso recebe foco ao tentar salvar com erro. Ao editar um campo, o aviso anterior é limpo e a próxima tentativa confere os dados novamente. Mensagens de carregamento e sucesso não usam a luz vermelha.
+O ambiente é usado para desenvolvimento e cadastros de teste. Entretanto, a integração financeira já foi utilizada em um pagamento real controlado. O nome do serviço não garante que uma cobrança seja simulada.
 
-A trava existente no banco impede repetir um chassi/número de série normalizado, em qualquer situação do registro, inclusive ATIVO e ROUBO. Espaços, pontuação e diferenças entre maiúsculas/minúsculas não criam um chassi distinto. A consulta antecipada ajuda no formulário, mas a restrição no banco também protege o envio direto e concorrente.
+## O que está implementado
 
-Esta conferência usa somente os registros existentes no CADMIV. Não consulta bases policiais, não identifica fisicamente um veículo com número informado diferente e não conserva uma restrição depois da exclusão definitiva do registro. O aviso de duplicidade não revela dados pessoais do titular nem altera o alerta existente.
+| Área | Situação registrada |
+| --- | --- |
+| Cadastro | Persistência em PostgreSQL, validação no servidor, identificação normalizada do veículo e recusa de duplicidade. Novo cadastro começa como PENDENTE. |
+| Acesso do cliente | Login, sessão, carregamento dos próprios dados, edição permitida e exclusão autenticada. |
+| Recuperação de acesso | Recuperação de senha e de login por e-mail implementadas. A recuperação de login foi confirmada pelo proprietário no serviço publicado. |
+| Cartão Digital | QR individual, fotos opcionais, situação e validade verificadas pelo servidor; preparação para visualização e impressão. |
+| PIX | Integração Efí implementada, com confirmação no servidor. Houve pagamento controlado com ativação e crédito confirmados no histórico do projeto. |
+| Renovação | Telas, regras de validade, cobrança e confirmação implementadas; falta encerrar a validação completa do fluxo financeiro de renovação publicado. |
+| Administração | Acesso administrativo e painel financeiro implementados. O painel não deve mais ser descrito como uma página simplesmente indisponível. |
+| Avisos | Preferência de recebimento no cadastro e na Área do Cliente; envio por e-mail e notificação nos aparelhos. Recebimento por vencimento confirmado em simulação controlada. |
+| Instalação | Instalação como aplicação web confirmada em laptop e iPhone. O ícone atual abre a página inicial. |
+| Cópias de segurança | Backup manual e restauração isolada confirmados. Agendamento, retenção e segunda cópia protegida ainda precisam ser concluídos. |
 
-## Primeiro passo para o proprietário
+Implementado não significa que todas as combinações de uso já foram verificadas no serviço publicado. Consulte as distinções em TESTES.md antes de planejar novos testes.
 
-Este pacote é uma cópia de trabalho modificada. Os arquivos originais e o backup CADMIV-BACKUP-ANTES-DAS-ALTERACOES não foram alterados. Extraia o ZIP em uma NOVA pasta. Não extraia dentro do backup.
+## Fluxo das páginas
 
-A aplicação ainda precisa da configuração PostgreSQL/Render abaixo antes de funcionar na internet. Não basta abrir os HTMLs com duplo clique. Não substitua o site em produção antes de configurar o banco e testar em um serviço separado.
+- Entrada: `index.html` → `apresentacao.html`.
+- Novo cadastro: orientações de `fiscalizacao.html` e `termos.html` → `cadastro.html` → `validar.html` → acesso à Área do Cliente, conforme autenticação e situação.
+- Cliente cadastrado: `login.html` → `botao.html`, com os encaminhamentos previstos para vencimento e renovação.
+- A Área do Cliente permite conferir os dados, a situação, as ações disponíveis e a escolha dos avisos.
+- `cartao.html` depende das condições verificadas pelo servidor; abrir um endereço diretamente não confirma pagamento nem ativa cadastro.
+- A consulta pública informa a situação e os campos permitidos do veículo. Ela não substitui conferência de identidade ou consulta a bases externas.
 
-## O que foi entregue
+## Cadastro e situação do veículo
 
-- PostgreSQL real no lugar do objeto em memória, com tabelas de clientes, veículos, sessões e limite de tentativas.
-- Cadastro transacional: cliente, veículo e sessão são salvos juntos; se houver duplicidade, a operação inteira é desfeita.
-- Chassi normalizado no backend: maiúsculas e remoção de espaços, pontos, barras e hífens. Letras acentuadas e outros símbolos são recusados para evitar interpretações ambíguas.
-- Coluna de chassi normalizado gerada pelo próprio PostgreSQL e restrição UNIQUE. A mesma regra protege gravações diretas no banco. A pré-consulta do formulário é apenas uma orientação; a garantia final é do banco.
-- Campo obrigatório Marca do Veículo. Dados de contato, endereço, saúde, veículo e dependentes do formulário são persistidos. Dados de saúde e endereço ficam no registro privado do cliente.
-- Senhas com hash scrypt e salt; sessões aleatórias armazenadas no banco, com cookie HttpOnly/SameSite e Secure em produção. Limite de tentativas persistido no banco.
-- Login real, consulta e edição dos próprios dados, exclusão confirmada, saída da conta e alerta de furto/roubo autenticado para cadastro ativo.
-- Consulta pública devolve somente situação, mensagem, marca, modelo, cor e chassi. Não devolve nome, CPF, telefone, endereço ou saúde.
-- Arquivos internos, configurações e código do servidor não são disponibilizados pelo servidor HTTP.
-- Data completa de nascimento, maioridade, CPF, campos obrigatórios e tamanho dos dados são validados no backend.
-- index.html, apresentação e separação novo cliente / cliente cadastrado preservados. Formulário mantém estilos e seções, com correções de estrutura e dependentes.
+O servidor valida os campos obrigatórios, a maioridade e a identificação do veículo. A verificação antecipada no formulário ajuda no preenchimento; a restrição de duplicidade no banco também protege o envio direto à API.
 
-## O que ainda não está concluído
+Na edição, as alterações devem respeitar os campos permitidos pelo servidor. Dados de identificação, plano, situação e datas protegidas não podem ser alterados apenas modificando o HTML ou o pedido enviado pelo navegador.
 
-Esta é a fundação solicitada, não o lançamento comercial completo.
+Um cadastro PENDENTE foi salvo, mas ainda não está ativo. Escolher receber avisos, instalar o ícone ou concluir o formulário não comprova pagamento. A exclusão do cadastro também não executa reembolso ou transferência automática de titularidade.
 
-- PIX, confirmação de pagamento e ativação automática não estão integrados. Todo cadastro novo recebe PENDENTE. Nenhum clique confirma pagamento. A tela informa claramente essa limitação.
-- Transferência direta de titularidade, renovação automática e administração ainda precisam de implementação. A exclusão do próprio cadastro foi incluída na revisão 2.
-- O alerta pode ser registrado por um cliente autenticado cujo cadastro esteja ATIVO. Cadastros PENDENTES não podem simular ativação. Não há endpoint público para ativar um cadastro. O teste ativa apenas registros fictícios diretamente no banco de teste.
-- Nesta rodada há um titular e um veículo por CPF/telefone; um novo veículo para cliente existente exige uma próxima etapa. Não tente cadastrar novamente o mesmo veículo para alterar dados.
-- O cadastro completo pode ser aberto para edição na área do cliente. Nome do titular, CPF, Chassi, Número da Nota Fiscal, plano, situação e data original ficam protegidos no servidor.
-- O painel.html foi preservado como arquivo, mas sua rota retorna indisponível. Seus números anteriores eram demonstrativos, e não existe autenticação administrativa pronta.
-- node.js foi preservado como arquivo original; contém uma cópia antiga de configuração e NÃO deve ser executado. A aplicação inicia por server.js.
-- Não houve migração de cadastros históricos: os arquivos fornecidos usavam simulação/localStorage. Não se deve considerar esses dados automaticamente importados ou verificados.
-- A apresentação visual foi preservada no que era possível. Foram retirados os controles de upload sem armazenamento e as confirmações falsas que interferiam nesta fundação.
+As fotos opcionais são tratadas pela aplicação e armazenadas no banco. Não devem ser consideradas documentos de comprovação de identidade. As condições atuais de câmera, upload e impressão precisam ser conferidas no aparelho quando houver alteração nesses recursos.
 
-## GitHub e Render — passo a passo
+## Pagamento e renovação
 
-1. Extraia o ZIP em uma pasta nova. A pasta CADMIV contém os arquivos a enviar. Guarde o backup antigo intacto.
-2. No GitHub, use uma branch de teste do repositório CADMIV. Envie o conteúdo da pasta CADMIV, incluindo server.js, schema.sql, cadastro.js, cliente.js, package.json e package-lock.json. Não envie node_modules nem um arquivo .env com senha real. O ZIP já exclui node_modules.
-3. No Render, crie um PostgreSQL e um Web Service de teste, na mesma conta e região. Use um banco vazio para esta primeira implantação. A URL interna é preferível para conexões entre serviços Render da mesma região.
-4. Conecte o Web Service à branch que contém os arquivos. Se os arquivos estiverem dentro de uma subpasta CADMIV no repositório, configure Root Directory como CADMIV. Se estiverem na raiz, deixe Root Directory vazio.
-5. Configure Build Command: `npm ci`. Configure Start Command: `npm start`. O projeto pede Node 24. Configure Health Check Path: `/healthz`.
-6. Nas variáveis de ambiente do Web Service, configure:
-   - `DATABASE_URL`: URL interna do PostgreSQL fornecida pelo Render, com usuário e senha. Este valor é segredo e não deve ir ao GitHub.
-   - `NODE_ENV`: `production`.
-   - `APP_ORIGIN`: endereço HTTPS exato do Web Service, sem barra final, por exemplo `https://seu-servico.onrender.com`. Se mudar para domínio próprio, atualize este valor para a origem usada pelos clientes.
-   - `PORT`: não precisa definir; o servidor usa a porta fornecida pelo Render.
-7. A primeira inicialização cria as tabelas e índices automaticamente, em transação. Inicializações seguintes não apagam registros. Não existe fallback para banco em memória: se a configuração falhar, o servidor não inicia.
-8. Confirme que `/healthz` responde com status ok. Depois teste cadastro, login, consulta e tentativa de chassi duplicado no serviço de teste. Um cadastro recém-criado deve continuar PENDENTE.
-9. Só depois de validar o serviço de teste, planeje a troca do serviço principal. Pagamento e ativação precisam estar concluídos antes de abrir um fluxo comercial completo.
+As afirmações antigas de que “PIX não está integrado” e “não há ativação automática” pertencem à preparação inicial e não descrevem mais a implementação atual.
 
-Conexões externas ao PostgreSQL Render precisam de TLS. Use a URL de conexão indicada pelo Render e sua configuração de SSL; não acrescente `rejectUnauthorized: false` por conta própria. A aplicação passa DATABASE_URL ao driver pg, sem substituir silenciosamente suas opções de conexão.
+A confirmação financeira deve vir do processamento no servidor com o provedor. O navegador não pode declarar uma cobrança paga por conta própria. O sucesso anterior de uma adesão não comprova, sozinho, o fluxo completo de uma renovação paga.
 
-O banco usa dados privados reais quando você começa a cadastrar clientes. Restrinja acesso administrativo e acesso externo ao banco, e configure backup/recuperação no provedor conforme sua necessidade. Não publique as credenciais.
+Antes de disponibilizar a operação comercial, ainda é necessário encerrar a conferência dos preços de adesão e renovação, do ambiente financeiro pretendido e do fluxo publicado de renovação. Preços vistos em esboços ou utilizados em testes não devem ser tratados como preços comerciais definitivos.
 
-## Arquivos e fluxo
+Não repita um pagamento real apenas para conferir uma correção visual ou documental. Testes financeiros precisam ter ambiente, valor e objetivo definidos antes da execução.
 
-- Entrada: index.html → apresentacao.html.
-- Novo cliente: fiscalizacao.html → termos.html → cadastro.html → validar.html → cartao.html (dados do cadastro com situação explícita).
-- Cliente cadastrado: login.html → botao.html (área do cliente).
-- alerta.html oferece autenticação e registro do alerta para conta ativa.
-- server.js centraliza validação, autenticação e API; schema.sql define a persistência; cadastro.js e cliente.js ligam as telas ao servidor.
+## Escolha e recebimento dos avisos
 
-As dependências de produção são Express, pg, qrcode e sharp (tratamento das fotos). A criptografia usa o próprio Node.js. O arquivo de lock registra as versões instaladas.
+- No cadastro novo, as duas opções começam desmarcadas. O cliente escolhe receber ou não receber avisos de renovação; ambas as escolhas permitem prosseguir quando os demais dados estão corretos.
+- A escolha fica registrada no servidor e pode ser alterada na Área do Cliente. O proprietário confirmou que “sim” e “não” permanecem após atualizar a página.
+- A recusa explícita impede novos envios de renovação por e-mail e por notificações nos aparelhos, inclusive itens pendentes tratados pela rotina. Ela não apaga mensagens já entregues nem interrompe um envio que já tenha sido encaminhado ao provedor.
+- A escolha dos avisos de renovação não desativa os e-mails de recuperação de acesso. A informação de situação dentro da Área do Cliente continua disponível.
+- Permitir avisos na conta e autorizar notificações em um aparelho são ações diferentes. O botão de ativação no aparelho pode solicitar a permissão do navegador.
+- Desativar a notificação de um aparelho não equivale a recusar globalmente os avisos da conta.
+- Instalar o ícone não autentica automaticamente o cliente, não concede permissão de notificação e não dispensa acesso à internet para consultar dados atualizados.
+- Cadastros anteriores sem escolha registrada não devem ser apresentados como se tivessem dado um novo consentimento. A implementação conserva o tratamento anterior até que uma escolha seja registrada; esse comportamento merece consideração na preparação comercial.
 
-## Testes e reprodução
+O aviso é destinado ao período de proximidade do vencimento, conforme as regras do servidor. Resposta HTTP 200 do processo ou mensagem aceita pelo serviço de envio não comprova leitura no aparelho. Não há garantia de entrega em horário exato ou com o dispositivo desconectado.
 
-Consulte TESTES.md para o resultado desta entrega e as limitações. `npm test` executa testes unitários e informa explicitamente quando os testes de integração/DOM estão ignorados por falta de configuração.
+## Dados exibidos na consulta pública
 
-Para executar os testes de integração com PostgreSQL de servidor, defina `CADMIV_TEST_DATABASE_URL` para um banco de teste VAZIO, reservado para testes. Nunca use o banco de produção. A suíte recusa um banco que já tenha a tabela cadmiv_clientes. Os registros fictícios ficam nesse banco ao terminar.
+A descrição antiga de que a consulta pública nunca retorna telefone ou dados de saúde precisa ser substituída pelas condições atuais:
 
-Para teste local da aplicação com PostgreSQL instalado, copie .env.example para .env, preencha seus valores e execute `node --env-file=.env server.js`. No Render, use as variáveis da interface e `npm start`.
+- O retorno básico inclui situação, mensagem e identificação permitida do veículo, como marca, modelo, cor, chassi e tipo de identificação.
+- Na situação ROUBO, o código atual inclui o telefone de contato do titular na consulta pública.
+- Dados de saúde e emergência podem ser incluídos quando houver autorização expressa registrada e compatível com a versão do aviso utilizada pela aplicação.
+- Nome, CPF, endereço e o objeto privado completo não fazem parte desse retorno público.
+- A escolha de divulgar saúde/emergência é diferente da escolha de receber avisos de renovação.
 
-## Documentação consultada
+Estas são condições de funcionamento observadas no código consultado, não uma declaração de certificação jurídica ou de segurança. A revisão para lançamento precisa considerar essas divulgações e os respectivos textos de autorização.
 
-- Render, implantação Express: https://render.com/docs/deploy-node-express-app
-- Render, PostgreSQL e conexões: https://render.com/docs/postgresql-creating-connecting
-- Driver pg e TLS: https://node-postgres.com/features/ssl
+## Arquivos principais
 
-## Atualização de 18/09/2026
+| Arquivo | Função |
+| --- | --- |
+| `server.js` | Inicialização, autenticação, validações, APIs e lista dos arquivos que podem ser exibidos. |
+| `schema.sql` e módulos de persistência | Estrutura e atualizações do banco utilizadas pela aplicação. |
+| `cadastro.html`, `cadastro.js`, `cadastro-edicao.js` | Formulário, envio, edição e escolha dos avisos. |
+| `botao.html`, `cliente.js` | Área do Cliente e suas ações. |
+| `financeiro.js`, `efi-pix.js` | Regras financeiras e integração PIX. |
+| `notificacoes.js`, `push-renovacao.js`, `lembretes.js`, `preferencia-renovacao.js` | Interface, envio e respeito à escolha de renovação. |
+| `cadmiv-push-sw.js`, `cadmiv.webmanifest` e ícones | Recursos da aplicação instalada e das notificações. |
+| `agradecimento-cadmiv.png` | Quadro horizontal de agradecimento, separado do HTML. |
+| `LEIA-ME.md`, `TESTES.md` | Orientações e evidências; não executam a aplicação. |
 
-Cartão sem CPF e QR individual gerado no servidor com a biblioteca qrcode. O QR abre fiscalizacao.html com um código aleatório no fragmento do endereço; a página consulta a situação atual do banco. Não inclui dados pessoais. Marca, modelo, cor e chassi permitem comparação manual com o veículo. Cadastros pendentes permanecem pendentes. A leitura não comprova a identidade do portador nem a regularidade de trânsito. A imagem QR genérica antiga foi removida.
+Para abrir uma cópia local do cadastro e ver o quadro, `agradecimento-cadmiv.png` precisa estar na mesma pasta de `cadastro.html`. Essa abertura local serve à conferência visual; não substitui o serviço para salvar dados ou efetuar login.
 
-## Recuperação de senha — 18/09/2026
+No serviço publicado, o nome da imagem também está incluído na lista permitida do servidor. Não é necessário expor toda a pasta do projeto para disponibilizar essa imagem.
 
-O login oferece Esqueci minha senha. O cliente informa telefone e e-mail cadastrados e recebe um link de uso único válido por 30 minutos. A senha anterior nunca é enviada nem exibida. Após a troca, todas as sessões e links de recuperação da conta são invalidados. A recuperação não altera a situação do veículo.
+## Manutenção do serviço existente
 
-A integração inicial usa a API HTTPS do Resend, sem dependência adicional. O Render Free bloqueia as portas SMTP comuns. Configure apenas no Environment do Render: RESEND_API_KEY (segredo) e MAIL_FROM (remetente autorizado no serviço). APP_ORIGIN precisa ser o endereço HTTPS correto; o comando APP_ORIGIN="$RENDER_EXTERNAL_URL" npm start continua válido. Nunca coloque chaves no GitHub. É necessário verificar o domínio/remetente conforme o provedor e testar a entrega; nenhum envio real foi feito nesta implementação.
+1. Trabalhe a partir dos arquivos atuais da branch utilizada pelo serviço, preservando as demais alterações já publicadas.
+2. Envie somente os arquivos da atualização pretendida, com os nomes e caminhos corretos. Não substitua a aplicação inteira por um pacote antigo.
+3. Não recrie o serviço ou o banco para atualizar esta documentação ou uma imagem.
+4. Preserve as variáveis existentes. Credenciais, certificados, URLs de banco com senha, cópias de banco, `.env` e `node_modules` não devem ser enviados ao repositório.
+5. A inicialização é por `server.js`, com `npm start`. O projeto consultado declara Node.js 24; o comando de instalação utilizado no Render é `npm ci`.
+6. Aguarde o deploy e confira apenas o comportamento afetado. O estado Live indica a publicação, mas não comprova todos os fluxos funcionais.
 
-Sem essas duas variáveis, a solicitação responde que a recuperação ainda não está disponível; o restante da aplicação funciona. A resposta com o serviço configurado é genérica e não confirma a existência da conta. Máximo de três envios por telefone em dez minutos e limite de pedidos por IP. Tokens são armazenados somente como hash. O envio ocorre em segundo plano no processo do servidor: reinício durante o envio pode interrompê-lo, exigindo um novo pedido. Falhas de entrega são registradas sem token, endereço ou senha.
+O serviço consultado utiliza PostgreSQL no Neon. As orientações antigas para criar obrigatoriamente um novo PostgreSQL no Render não são instruções para a instalação atual. Nunca publique o valor de `DATABASE_URL`.
 
-Um cadastro feito com e-mail fictício não poderá receber a recuperação. Use uma caixa sob seu controle no teste de entrega. Não há recuperação automática sem acesso ao e-mail; validação de identidade para atendimento manual e alteração do e-mail não foram implementadas.
+O plano gratuito do Render tem limites de uso e não representa capacidade ilimitada. Esta revisão documental não altera planos, configuração de cobrança ou serviços. Confira o consumo e as regras atuais na documentação oficial: [Deploy for Free](https://render.com/docs/free).
 
-Fontes: https://render.com/docs/free#other-limitations ; https://resend.com/docs/api-reference/emails/send-email ; https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+## Pendências para a próxima etapa
 
+1. Organizar backup automático, retenção e uma segunda cópia protegida, com verificação da recuperação.
+2. Encerrar a validação do fluxo financeiro de renovação publicado e a conferência dos valores e do ambiente pretendidos.
+3. Revisar os textos de divulgação de dados, as autorizações e as condições de uso antes do lançamento comercial.
+4. Conferir impressão física, cobertura dos aparelhos pretendidos e demais cenários sem confirmação atual quando forem necessários para o lançamento.
+5. Executar uma verificação final da versão escolhida para lançamento, registrando resultados e limitações. Não apresentar os totais históricos como uma suíte integral executada na versão atual.
 
-## Atualização 19/09 — fotos, segunda via e impressão
+## Como interpretar o histórico
 
-Este pacote completo substitui os arquivos da branch cadmiv-teste; não é necessário criar outro serviço ou outro banco. Mantenha as variáveis e os comandos existentes no Render. Envie todos os arquivos, especialmente cartao.js, fotos.js, server.js, schema.sql, package.json e package-lock.json. O servidor cria a tabela de fotos na próxima inicialização sem apagar cadastros.
+As entregas de setembro documentavam a fundação do projeto. Desde então foram acrescentados PIX, administração, avisos, instalação e outras correções. As instruções antigas de primeira implantação e os estados “ainda não integrado” não devem substituir o estado resumido aqui.
 
-Na atualização de 20/09, as fotos passaram para as caixas do titular e dos dependentes dentro do formulário de cadastro. Use Buscar no Arquivo ou Tirar Foto Agora; confira a prévia. Cadastro e fotos são salvos juntos. As fotos são opcionais e a câmera exige permissão do navegador. Na área do cliente, escolha Visualizar cartões / Imprimir Segunda Via.
-
-O navegador reduz as imagens; o servidor valida, reprocessa e remove metadados, limita a 480 × 640 pixels e 200 KB por foto. As fotos ficam no PostgreSQL, protegidas pela sessão do titular, e não são incluídas na consulta pública nem no QR-code. A foto não comprova identidade.
-
-A segunda via reutiliza o cadastro existente. O layout de impressão foi compactado, com controles ocultos e um cartão por folha A4 ou Carta em retrato. Confira a prévia antes de imprimir: escolha escala 100%, desative cabeçalhos/rodapés e confirme que aparece uma página. A paginação real ainda precisa dessa conferência: a execução do navegador de teste foi bloqueada pelo ambiente local.
-
-Os avisos de cancelamento e empréstimo foram incluídos no formulário e nos termos. Não há cobrança, cancelamento ou transferência implementados nesta etapa. A redação preserva os reembolsos legais e trata a autorização de empréstimo como recomendação. Referências: Código de Defesa do Consumidor, arts. 49 e 51, https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm .
-
-
-## Atualização 20/09 — formulário e cartão
-
-- index.html, apresentacao.html, fiscalizacao.html e termos.html preservados byte a byte em relação ao pacote de 19/09. Nenhum backup original foi alterado.
-- Aviso abaixo do título do cadastro removido. Fotos JPEG/PNG/WebP de até 10 MB são reduzidas no navegador e validadas no servidor; um problema de foto impede a gravação do cadastro inteiro, para permitir correção e nova tentativa. Titular e até dois dependentes possuem caixas próprias.
-- Cartão sem os informativos de situação na página: a situação real no banco e na consulta pública não foi alterada. CPF continua ausente do cartão. Quatro disposições e texto de consulta ficam dentro da moldura, com marca/modelo, data original de registro e www.cadmiv.com.br. O botão de retorno ao início está abaixo do cartão.
-- Botão Salvar Cadastro e Gerar PIX preparado conforme solicitado. PIX real e liberação de impressão mediante pagamento NÃO foram integrados, aguardando a escolha do banco/provedor. A tela seguinte informa que não há cobrança. A impressão continua disponível para testar o cartão; não lançar comercialmente esse fluxo antes da integração.
-- Para atualizar o serviço de testes, envie todo o conteúdo deste pacote para a branch cadmiv-teste e confirme o deploy. Preserve as configurações existentes do Render. Os arquivos ZIP e backups não devem ser enviados ao repositório.
-- Teste um cadastro novo com fotos, confira titular/dependentes e a prévia de impressão. Ainda é necessário conferir a paginação em navegador e o uso de câmera física.
-
-
-## Revisão 2 — editar e excluir cadastro
-
-Na Área do Cliente, clique em Abrir Cadastro para Alterações. O mesmo formulário será preenchido com os dados já salvos. É possível alterar endereço, telefone, e-mail, nascimento (mantendo maioridade), informações de contato/saúde, marca, modelo, cor, ano, estado de conservação, dados dos dependentes do plano e fotos. Confirme a senha atual ao final e clique em Salvar Alterações. Nome do titular, CPF, Chassi e Número da Nota Fiscal não podem ser alterados, nem por solicitação direta à API. Plano, situação, código e data de registro também são preservados. Alterações no telefone mudam o login; alterações de telefone/e-mail invalidam links de recuperação anteriores.
-
-A foto do titular foi movida para uma seção inicialmente escondida, abaixo dos planos e junto dos dependentes. A seção aparece depois de escolher uma opção, inclusive no plano de um cartão. Fotos existentes carregam na edição e permanecem salvas se não forem substituídas ou removidas.
-
-No topo do formulário em edição, Excluir meu cadastro por venda ou doação abre uma confirmação. O cliente deve escolher motivo, informar a senha e digitar EXCLUIR. Voltar sem excluir cancela a ação. A confirmação apaga da base operacional o cliente, o veículo, as fotos, os dependentes, as sessões e os links de recuperação, liberando o chassi para novo cadastro. O QR antigo deixa de localizar o veículo. Não existe transferência automática ou reembolso automático. Backups externos do provedor e cópias guardadas pelo proprietário não são apagados por esse botão; precisam de política própria de retenção. Nenhum cadastro real foi excluído durante o desenvolvimento.
-
-Este pacote possui 36 arquivos, incluindo a pasta test. Envie todo o conteúdo da pasta CADMIV para cadmiv-teste. O arquivo novo cadastro-edicao.js é necessário. O backup original e os quatro HTMLs preservados continuam intactos. PIX permanece pendente de integração.
-
-### Mostrar ou ocultar a senha
-
-Os campos de senha para ativar alerta de furto/roubo na área do cliente e para salvar alterações agora têm o botão de macaquinho: olhos fechados com a senha oculta e olhos abertos com a senha visível. O botão apenas alterna a visualização; não envia o formulário nem altera o valor digitado.
+Esta revisão foi documental: não executou novas cobranças, não repetiu a suíte completa, não acessou credenciais e não alterou a configuração do Render. Veja [TESTES.md](TESTES.md) para distinguir histórico local, confirmação do proprietário e pendências.
