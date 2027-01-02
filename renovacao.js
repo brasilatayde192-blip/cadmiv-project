@@ -13,8 +13,10 @@ async function carregarRenovacao(automatica=false){
   if(p.disponivel&&p.status!=='PAGO'){
    document.getElementById('renovacao-pendente').hidden=false;
    msg.textContent=d.vencido?'Cartão Vencido. Renove para Atualizar a Validade.':'renovação disponível nos 30 dias anteriores ao Vencimento.';
-   document.getElementById('renovacao-valor').textContent='Valor da renovação: '+(p.centavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+(p.status==='EXPIRADO'?'. Cobrança expirada; entre em contato com a CADMIV.':'');
-   document.getElementById('gerar-renovacao').hidden=p.status!=='DISPONIVEL';document.getElementById('gerar-renovacao').disabled=emitindoRenovacao;
+   document.getElementById('renovacao-valor').textContent='Valor da renovação: '+(p.centavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+(p.status==='EXPIRADO'?'. O prazo deste Pix terminou.':'');
+   document.getElementById('gerar-renovacao').hidden=!['DISPONIVEL','EXPIRADO'].includes(p.status);document.getElementById('gerar-renovacao').disabled=emitindoRenovacao;
+   document.getElementById('gerar-renovacao').textContent=p.status==='EXPIRADO'?'Atualizar Pix de Renovação':'Gerar Pix de Renovação';
+   if(p.status==='EXPIRADO')msg.textContent='O prazo deste Pix terminou. Clique em Atualizar Pix de Renovação para conferir o pagamento e atualizar o prazo pela própria plataforma.';
    document.getElementById('renovacao-qr').hidden=p.status!=='AGUARDANDO'||p.simulado;
    if(p.copia_cola&&!p.simulado){document.getElementById('renovacao-copia').value=p.copia_cola;document.getElementById('renovacao-imagem').src=p.imagem;}
    if(p.status==='AGUARDANDO')msg.textContent='Aguardando a Confirmação do Pagamento da Renovação.';

@@ -73,7 +73,7 @@ function conectar(env) {
   function request(method, path, authorization, body) {
     const json = body === undefined ? null : JSON.stringify(body);
     return new Promise((resolve, reject) => {
-      const etapa = path === '/oauth/token' ? 'AUTENTICACAO' : method === 'PUT' ? 'EMISSAO' : 'CONSULTA';
+      const etapa = path === '/oauth/token' ? 'AUTENTICACAO' : method === 'PUT' ? 'EMISSAO' : method === 'PATCH' ? 'ATUALIZACAO' : 'CONSULTA';
       const falhaConexao = () => reject(erro(502, 'Falha de conexão segura ou tempo limite na etapa ' + etapa, 'EFI_CONEXAO_' + etapa));
       const headers = { Authorization: authorization, Accept: 'application/json' };
       if (json) Object.assign(headers, {
@@ -133,7 +133,7 @@ function conectar(env) {
         (status === 400 && data?.nome === 'cobranca_nao_encontrada'))) return null;
     if (status < 200 || status >= 300 || !data) {
       throw erro(502, 'A consulta ou emissão na Efí falhou.' + diagnosticoResposta(data),
-        'EFI_' + (method === 'PUT' ? 'EMISSAO' : 'CONSULTA') + '_HTTP_' + status);
+        'EFI_' + (method === 'PUT' ? 'EMISSAO' : method === 'PATCH' ? 'ATUALIZACAO' : 'CONSULTA') + '_HTTP_' + status);
     }
     return data;
   };
@@ -203,6 +203,42 @@ function criarPix(db, env = process.env, request) {
     }
   }
 
+  async function atualizarPrazoRenovacao(cobranca, resposta) {
+    // A expiração é relativa à criação original, não ao momento desta revisão.
+    if (resposta.status !== 'ATIVA') return resposta;
+    const criacao = Date.parse(resposta.calendario?.criacao);
+    const segundos = Number(resposta.calendario?.expiracao);
+    const fim = criacao + segundos * 1000;
+    if (!Number.isFinite(criacao) || !Number.isSafeInteger(segundos) || segundos < 1 || !Number.isFinite(fim)) {
+      throw erro(502, 'Não foi possível conferir o prazo do Pix. Tente novamente.');
+    }
+    if (fim > Date.now()) return resposta;
+    if ((await db.query('SELECT 1 FROM cadmiv_recebimentos WHERE cobranca_id=$1', [cobranca.id])).rows.length) return resposta;
+    const novoPrazo = Math.ceil((Date.now() - criacao) / 1000) + expiracao;
+    if (!Number.isSafeInteger(novoPrazo) || novoPrazo < 1 || novoPrazo > 2147483647) {
+      throw erro(502, 'Não foi possível atualizar o prazo do Pix. Tente novamente.');
+    }
+    let atualizada;
+    try {
+      atualizada = await api('PATCH', cobranca.referencia, { calendario: { expiracao: novoPrazo } });
+    } catch (falha) {
+      // A resposta pode ter se perdido ou o pagamento pode ter ocorrido durante a atualização.
+      atualizada = await api('GET', cobranca.referencia);
+      if (!atualizada) throw falha;
+    }
+    if (!atualizada) throw erro(502, 'Não foi possível atualizar o prazo do Pix. Tente novamente.');
+    await verificar(cobranca, atualizada);
+    if (atualizada.status === 'ATIVA') {
+      const atualizadoAte = Date.parse(atualizada.calendario?.criacao) + Number(atualizada.calendario?.expiracao) * 1000;
+      if (!Number.isFinite(atualizadoAte) || atualizadoAte <= Date.now()) {
+        throw erro(502, 'O prazo do Pix ainda não foi atualizado. Tente novamente.');
+      }
+      await db.query(`UPDATE cadmiv_cobrancas SET pix_proxima_consulta=now()+interval '45 seconds'
+        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM cadmiv_recebimentos WHERE cobranca_id=$1)`, [cobranca.id]);
+    }
+    return atualizada;
+  }
+
   async function emitir(clienteId, centavosAceitos, {renovacao=false}={}) {
     const {rows:[v]}=await db.query('SELECT status,ativado_em,renovado_em,validade_ate FROM cadmiv_veiculos WHERE cliente_id=$1',[clienteId]);
     const ciclo=renovacao?(v&&vigencia(v).valido_ate):'adesao';
@@ -225,6 +261,7 @@ function criarPix(db, env = process.env, request) {
       }
     }
     await verificar(cobranca, resposta);
+    if (renovacao) resposta = await atualizarPrazoRenovacao(cobranca, resposta);
     if(renovacao&&(await db.query('SELECT 1 FROM cadmiv_recebimentos WHERE cobranca_id=$1',[cobranca.id])).rows.length)return {disponivel:true,status:'PAGO',centavos:cobranca.centavos,simulado};
     return estado(clienteId, { qr: true,renovacao });
   }
@@ -238,7 +275,7 @@ function criarPix(db, env = process.env, request) {
         ORDER BY c.pix_proxima_consulta LIMIT 8 FOR UPDATE SKIP LOCKED
       )
       UPDATE cadmiv_cobrancas c SET pix_proxima_consulta=now()+
-        CASE WHEN c.pix_expira_em<=now() OR c.criado_em<now()-interval '1 day'
+        CASE WHEN c.pix_expira_em<=now() OR (c.pix_expira_em IS NULL AND c.criado_em<now()-interval '1 day')
           THEN interval '1 hour' ELSE interval '1 minute' END
       FROM lote WHERE c.id=lote.id RETURNING c.*`, [provedor]);
     await Promise.all(rows.map(async cobranca => {
